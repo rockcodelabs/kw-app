@@ -57,6 +57,7 @@ Legend: **[V]** verified in repo, **[R]** recommendation, **[?]** open question,
 | 10 | Search technology? | **`pg_search` gem on PostgreSQL, no new service.** Pinned to 2.3.7 because 2.3.8+ need Ruby >= 3.3 and we run 3.2.11 (verified on rubygems.org: 2.3.7 needs Ruby >= 3.0 and ActiveRecord >= 6.1) | 2026-11-25 |
 | 11 | Required catalog fields | The user's field list (section 4.0): library number, original title, Polish title, authors, edition info, reading room yes/no, publisher, guide qualification (type, country, region), description, and up to 5 scans (cover, contents, map...). **All of number, both titles, authors, publisher, guide type, country, region must be searchable** | 2026-11-25 |
 | 12 | Legacy `autors` column | Evidence (staging data): it holds place and year (`Katowice 2017`), not a publisher. **[R]** treat it as "informacja o wydaniu": copy into the new `edition_info`, add a new `publisher` column, stop using `autors` in the UI, keep the old column untouched for rollback. **Confirmed by the user (A)** | 2026-11-25 |
+| 13 | How should the library frontend prepare for Rails 8 and Hotwire Native? | The library is lightly used and may be changed freely. Make it the first **isolated modern frontend area**: dedicated lightweight layout, server-rendered semantic Slim, ordinary forms, explicit lookup then Mark found, no new jQuery/CoffeeScript/React/Foundation-JS behavior. Do not enable Turbo globally in the legacy Rails 7 frontend; keep the markup ready for Turbo Frames/Stimulus and migrate the wider app under a separate Rails 8 plan | 2026-11-28 |
 
 ## 3. Options considered
 
@@ -134,6 +135,7 @@ QR codes are not needed in the number-first flow (the number is typed), so no QR
 | Guide fields | `disciplines` (text array), `countries` (text array), `region` (text) on `library_items`; values for the first two come from fixed lists of **Polish names** (constants, validated on save) | Separate guide table; ISO codes; free text | Option B from decision 2. Fixed lists keep filters clean (no more Hiszpania/Spain). Storing the Polish names themselves, not codes, makes them directly searchable by `pg_search` (decision 11) with no extra mapping. A guide can cover several countries and be both climbing and ski touring, hence arrays |
 | Member search | `pg_search` (`pg_search_scope`, tsearch + trigram, `ignoring: :accents`) over PostgreSQL, one query object around it | Ransack-only substrings; Elasticsearch/Searchkick; hand-written `unaccent`/`pg_trgm` SQL | No new service. The gem gives weighting, prefix match, accent folding, typo tolerance and ranking declaratively, and chains with `where`/kaminari. Searchkick is installed but unused and there is no ES in deploy |
 | Inventory data | `library_inventories` + `library_inventory_checks` | Per-item stamp only | Decision 6 |
+| Frontend modernization | Isolated, server-rendered modern library area now; add Turbo/Stimulus with the Rails 8 frontend migration | Copy the legacy Foundation/jQuery library UI; enable Turbo globally in Rails 7 now; build a JSON/React mini-SPA | The current global `require_tree`, jQuery UJS, document-ready handlers and Foundation initialization are not Turbo-lifecycle-safe. Semantic forms and partials work today and can become Turbo Frames later without a rewrite |
 
 ## 4. Design
 
@@ -158,7 +160,7 @@ Proposed fixed lists (to confirm): **disciplines** wspinaczkowy, skiturowy, trek
 
 ### 4.1 Layers (per `.rules`)
 
-All new code lives in `app/components/library/` (existing convention for this component), models as `*Record`, operations with dry-monads (`Dry::Monads[:result, :do]`), thin controllers, Slim + Foundation views.
+All new domain code lives in `app/components/library/` (existing convention for this component), models as `*Record`, operations with dry-monads (`Dry::Monads[:result, :do]`), and thin controllers. New library views use semantic, server-rendered Slim under a dedicated lightweight layout; Foundation CSS may be used sparingly, but critical behavior must not depend on Foundation JavaScript or jQuery.
 
 | Layer | New / changed | Responsibility |
 |-------|---------------|----------------|
@@ -168,19 +170,20 @@ All new code lives in `app/components/library/` (existing convention for this co
 | | `Library::ScanRecord` (`library_item_scans`: `item_id`, `kind` enum cover/contents/map/other, `position`, `image`); `Library::ScanUploader` | Up to 5 labelled scans per item |
 | | `Library::Catalog` (constants `DISCIPLINES`, `COUNTRIES`) | Fixed Polish lists used by validations, forms, filters and the AI contract |
 | Operations | `Library::Inventory::Operation::Start` / `Close` | Round lifecycle (only one open round at a time) |
-| | `Library::Inventory::Operation::Check` | Number typed -> `Success(item)` and a check recorded, or `Failure(:unknown_number)` / `Failure(:ambiguous_number, candidates)` |
+| | `Library::Inventory::Operation::Lookup` | Side-effect-free number lookup -> one item, unknown number, or ordered duplicate candidates |
+| | `Library::Inventory::Operation::Check` | Explicit Mark found POST; reuses lookup resolution and records an idempotent check |
 | | `Library::Inventory::Operation::CreateItem` | New book: takes `next_number` inside a transaction with a lock, creates the item and a check |
 | | `Library::Inventory::Operation::Report` | found, not found (split into lent out / missing), duplicates, added in this round |
 | | `Library::Inventory::Operation::SuggestMetadata` | Photos in, validated suggestion out (never saves) |
 | Contracts | `Library::Inventory::SuggestionContract` (dry-validation) | Validates the AI JSON: Polish title, original title, authors, publisher, edition info, year, `doc_type`, disciplines and countries (must be inside `Library::Catalog` lists), region, `tag_ids` (must exist), short description, notes |
 | Client | `Library::Inventory::VisionClient` (Faraday) | Only place that talks to the AI vendor; model name and key from config/ENV |
-| Controllers | `Library::Admin::InventoriesController`, `Library::Admin::InventoryChecksController`, label actions on `Library::ItemsController` | Thin; `authorize! :manage, Library::ItemRecord` (role `library`) |
+| Controllers | `Library::Admin::InventoriesController`, `Library::Admin::InventoryChecksController`, label actions on `Library::ItemsController` | Thin; side-effect-free GET lookup and POST/PATCH mutations; `authorize! :manage, Library::ItemRecord` (role `library`) |
 
 ### 4.2 Phone flow (number first)
 
 1. Start or resume the open round.
-2. Big numeric field (`inputmode=numeric`) -> **Find**.
-3. Known number: item card with current data, photo count, tags, and buttons **Mark found**, **Add photos**.
+2. Big numeric field (`inputmode=numeric`, `enterkeyhint=search`) submits a side-effect-free **GET lookup**. URL/query state survives refresh and back navigation.
+3. Known number: item card with current data, photo count, tags, and explicit POST buttons **Mark found** and **Add photos**. Looking up a number never records a check.
 4. **Add photos**: `<input type=file accept=image/* capture=environment>` per scan slot (Okładka, Spis treści, Mapa, Inne; maximum 5 per book, shown as "3/5"). Each photo is resized, stored as a `ScanRecord` with its kind, then **Suggest** sends them to the AI together with their kinds (so it knows which one is the contents page). The suggestion pre-fills the item form (Polish and original title, authors, publisher, edition info, year, type, and for guides disciplines / countries / region / tags). The user edits and saves; nothing is saved automatically.
 5. Unknown number or no label: **New book** -> app takes the next free number, same form, then the item is queued for a label.
 6. Number that belongs to two items: the screen lists both so the user picks the one in hand (and the other is flagged for correction).
@@ -193,7 +196,7 @@ All new code lives in `app/components/library/` (existing convention for this co
 
 ### 4.4 Authorization, errors, safety
 
-- Only role `library` (and `admin` if the ability already grants it) can reach inventory screens; request specs cover an unauthorized user.
+- Only role `library` can reach inventory screens; the current Ability does not grant this through `admin`, and request specs lock that behavior.
 - AI failure, timeout, or invalid JSON: show "could not read the photos, fill in manually", never block the check.
 - The API key lives in Bitwarden Secrets (`bws-secrets` skill) and is read from ENV; photos sent are book covers only.
 - No automatic data changes: every AI field is a suggestion the user confirms.
@@ -211,8 +214,8 @@ Search backend (`pg_search`, verified against its README on 2026-11-25; a small 
 - Filters (combinable, plain ActiveRecord `where` chained after the search): **type** (Wszystkie / Książki / Przewodniki / Czasopisma), **country** (`countries && ARRAY[...]`, multi-select from the countries actually used), **rodzaj przewodnika** (`disciplines && ARRAY[...]`, appears when type = guide), **region** (suggestions from used values), **tag**, **czytelnia TAK/NIE**, **available now** (no open reservation). Filter state lives in the URL, so results are shareable and the back button works.
 - Sort: relevance (when searching), newest, title A-Z, year.
 
-Phone-first layout (Foundation 6, existing stack, no new JS framework):
-- Sticky search field at the top; under it a horizontally scrollable row of type chips (one tap) and a **Filters** button that opens a full-height sheet (Foundation reveal) with country, rodzaj, region, tag, czytelnia, availability, and an "Apply (N results)" button. Active filters show as removable chips. Filters list only values that actually exist, so they stay short while the catalog is still being filled in.
+Phone-first layout (isolated modern library frontend, server-rendered first):
+- Sticky search field at the top; under it a horizontally scrollable row of type chips (one tap) and a semantic server-rendered filter panel/page with country, rodzaj, region, tag, czytelnia, availability, and an "Apply (N results)" button. Do not depend on Foundation Reveal; Hotwire Native may later present filters as a native screen. Active filters show as removable links/chips. Filters list only values that actually exist, so they stay short while the catalog is still being filled in.
 - Results as cards: cover (the scan of kind `cover`, else the first scan, else a placeholder), Polish title with the original title in smaller text, authors, year, number badge, and badges for availability (Dostępna / Wypożyczona) and Czytelnia. 1 column on phones, 2 on tablets, 3-4 on desktop. Pagination with kaminari (already installed).
 - Scans get a portrait-friendly `card` version (resize-to-limit about 400 px) because the old 180x180 `thumb` crops covers.
 - Detail page: large cover with swipeable gallery of all scans (labelled Okładka / Spis treści / Mapa), facts block with every field from 4.0 (number, Polish and original title, authors, publisher, edition info, year, Czytelnia TAK/NIE, and for guides the Kwalifikacja block: rodzaj, kraje, region), tags as chips that link to the filtered list, availability, description. Staff-only actions (edit, reservations) stay below for the `library` role.
@@ -227,6 +230,14 @@ Out of scope for now: public (non-member) access, reservations by members themse
 - The same component is used by the phone flow and the admin form (5 slots with the kind chosen per slot, replace, delete, reorder).
 - The old `attachments` column stays for non-image files (the 4 PDFs) and for rollback. The 79 legacy images are copied into scans by a reviewed task (step 15), originals kept until verified.
 
+### 4.7 Frontend migration boundary
+
+- Current app frontend is Rails 7/Sprockets/Slim/Foundation 6 with global jQuery, `jquery_ujs`, `require_tree`, and document-ready initializers; no active Turbo or Stimulus. `package.json` still contains apparently dormant Webpacker 5/React dependencies.
+- Library pages use a dedicated lightweight layout and namespaced stylesheet. They do not load the global application JavaScript unless a proven dependency requires it. Core inventory behavior works with plain HTML and CSS.
+- Mutations use real forms/buttons, return `303 See Other` on success, and re-render invalid forms with `422 Unprocessable Entity`. GET requests are side-effect-free. Reusable partials keep item cards, lookup results and forms ready to become Turbo Frames.
+- Rails 8, asset-pipeline replacement, Turbo/Stimulus installation, legacy jQuery lifecycle conversion, and native iOS/Android shells are a separate feature plan. Hotwire Native can consume these server-rendered screens later.
+- Direct NIIMBOT printing from a future iOS Hotwire Native shell should use a native Core Bluetooth bridge; the Bluefy/Web Bluetooth path remains the browser fallback because normal iOS web views do not expose Web Bluetooth.
+
 ## 5. Checklist
 
 Legend for steps: `[ASK]` = on the `.rules` Ask-First list (your "go" on that step counts as the approval, I will state it before starting). Each step ends with specs in Docker green (RuboCop is not available in this repo, see step 1) and leaves the app working.
@@ -238,7 +249,7 @@ Legend for steps: `[ASK]` = on the `.rules` Ask-First list (your "go" on that st
 - [x] 4. **Backfill `edition_info` from `autors`** `[ASK: production data]` (done 2026-11-28): `Library::Operation::BackfillEditionInfo` uses dry-monads and one guarded SQL update; the rake task is dry-run by default and writes only with `APPLY=1`. The 17 focused specs passed in Docker. Staging deploy run `46149194123` applied both migrations and populated all 919 candidates; verification found zero mismatches and a second dry-run found zero candidates. Release PR #131 deployed merge commit `1c5e0640448d147f80acec04a5a6e7a0d04f4399` to production in run `46149951449`. Immediately before the production write: 1,096 items, 924 nonblank `autors`, zero existing `edition_info`, and 924 candidates. The approved task populated 924 rows; direct SQL verification found 924 populated rows, zero mismatches against `btrim(autors)`, zero rows filled without a source, and zero remaining candidates. A second production dry-run also reported zero candidates. `autors` and `updated_at` remain untouched.
 - [x] 5. **Operations + specs** (done 2026-11-28): added dry-monads `Library::Inventory::Operation::Start`, `Close`, `Check`, `CreateItem`, and `Report`. `Start` respects the single-open-round rule; `Close` is idempotent; `Check` accepts a physical number, records an idempotent check, returns ordered candidates for duplicate numbers, supports explicit candidate selection, and rejects closed rounds; `CreateItem` assigns `next_number` and records the check atomically while a PostgreSQL `SHARE ROW EXCLUSIVE` table lock serializes number assignment; `Report` returns found, unchecked lent-out, missing, duplicate-number, and round-added items, with a closed-round cutoff so later items do not alter historical totals. Added 33 operation examples. Full `spec/components/library` suite: 115 examples, 0 failures in Docker. RuboCop remains unavailable.
 - [x] 6. **Controllers + routes + request specs** (done 2026-11-28): added `Library::Admin::InventoriesController` and `InventoryChecksController`, plus `/admin/inventories` routes for index/show/start, close, report, check, and create-item. Every endpoint authenticates first and calls `authorize! :manage, Library::ItemRecord`; the existing Ability therefore permits the `library` role and deliberately does not treat an `admin`-only account as a librarian. Controllers are HTTP adapters over the step 5 operations. JSON responses cover the full contract; successful mutations redirect back into the round for HTML. GET HTML actions intentionally return an empty 200 until step 7 adds the phone views. Added 21 request examples for authentication, authorization, lifecycle, validation, idempotent checks, unknown/ambiguous/selected numbers, closed rounds, concurrency-safe new-item numbering, and report categories. Combined `spec/components/library spec/requests/library/admin`: 136 examples, 0 failures in Docker; route table and diagnostics clean.
-- [ ] 7. **Phone UI (without photos yet)**: round screen, number field, item card, Mark found, New book, ambiguous-number picker. Mobile-first Slim/Foundation. The photo slots are added by step 8.
+- [ ] 7. **Isolated modern phone UI (without photos yet)** (revised and approved 2026-11-28): add side-effect-free `Library::Inventory::Operation::Lookup` + specs and a GET lookup endpoint; refactor `Check` to record only the explicit **Mark found** POST; add a dedicated lightweight library layout and namespaced stylesheet with no global jQuery/Foundation-JS dependency; build server-rendered Slim partials for round header/progress, numeric lookup (`inputmode=numeric`, `enterkeyhint=search`), item preview card, duplicate candidate picker, and new-book form. Use real forms/buttons, `303` redirects, inline `422` errors, and URL-addressable lookup state. Add HTML request specs for known, unknown, ambiguous, selected, invalid-new-item, closed-round, and authorization flows. The photo slots are added by step 8.
 - [ ] 8. **Scans upload** (storage decision 2026-11-28: stay on CarrierWave with the existing OVH object storage via `ApplicationUploader`, not Shrine, to avoid a second upload system; revisit only if all uploads are moved later): `ScanUploader` (images only, downsize to about 2000 px on the server, plus a client-side downscale in the browser before upload to keep phone uploads fast, `thumb` and `card` versions), 5 labelled slots (Okładka / Spis treści / Mapa / Inne) with the `3/5` counter and replace/delete/reorder, used by the phone flow. Specs with fixture images, including the 6th-scan rejection.
 - [ ] 9. **AI suggestion backend**: `VisionClient` (Faraday), `SuggestionContract` (all fields of 4.0), `SuggestMetadata` operation that sends scans with their kinds, WebMock specs (success, bad JSON, timeout, values outside the fixed lists, unknown tag ids). Secret via `bws-secrets` `[ASK]` (deploy/secrets config).
 - [ ] 10. **Suggestion UI**: Suggest button, loading state, prefilled form with changed-field highlighting, manual fallback on failure.
@@ -266,7 +277,7 @@ Legend for steps: `[ASK]` = on the `.rules` Ask-First list (your "go" on that st
 - **[?]** Postgres versions differ: `.rules` lists 10.3 for development while prod and staging run 16. `pg_search` features used (tsearch prefix, trigram, unaccent) exist in both, but step 12 must run its specs in the Docker dev DB and re-check on staging.
 - **[?]** `pg_search` newer than 2.3.7 needs Ruby >= 3.3. Pin `2.3.7` until the Ruby upgrade, then revisit.
 - **[?]** The new filters (country, rodzaj, region) only become useful as books get filled in. Until the inventory has covered most guides the member page will show few filter values; this is expected, not a bug.
-- **[?]** Printer: D110_M support and the label roll size are unknown until step 0.
+- **[V]** Printer: D110_M and 12x40 mm labels are verified; browser printing works on macOS. iPhone browser printing still requires Bluefy, while the future Hotwire Native app should use a native Core Bluetooth bridge.
 - **[?]** Production deploy order: migrations (steps 2, 12) and the data tasks (4, 15, 18) must run on staging first, then production through the normal release flow (`release-pr` skill); data tasks need the user's explicit go.
 
 ## 7. Change log
@@ -280,3 +291,4 @@ Legend for steps: `[ASK]` = on the `.rules` Ask-First list (your "go" on that st
 - 2026-11-28: steps 0-4 completed. PR #131 deployed the inventory schema/models/backfill to production; the approved backfill populated and verified all 924 production candidates.
 - 2026-11-28: step 5 completed with five dry-monads inventory operations and 33 new specs; all 115 library component examples pass.
 - 2026-11-28: step 6 completed with authorized inventory/check routes, two thin controllers, and 21 request specs; all 136 relevant examples pass.
+- 2026-11-28: frontend review added decision 13 and revised step 7. The lightly used library becomes an isolated modern, server-rendered area ready for a later Rails 8 + Hotwire Native migration; lookup is separated from the explicit Mark found mutation.

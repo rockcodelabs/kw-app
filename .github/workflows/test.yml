@@ -67,7 +67,8 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libpq-dev
+          sudo apt-get install -y libpq-dev imagemagick
+          convert -version
 
       - name: Setup test database
         run: |

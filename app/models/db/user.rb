@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # == Schema Information
 #
 # Table name: users
@@ -175,11 +177,12 @@ class Db::User < ActiveRecord::Base
       refresh_token: strava_refresh_token,
       grant_type: 'refresh_token'
     )
-    update(
+    update!(
       strava_access_token: response.access_token,
       strava_refresh_token: response.refresh_token,
       strava_expires_at: response.expires_at
     )
+    strava_access_token
   end
 
   def self.from_omniauth(access_token)

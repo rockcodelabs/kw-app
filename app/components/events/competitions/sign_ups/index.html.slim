@@ -59,7 +59,7 @@
               = limiter.waiting.count
     .row
       .large-12.columns
-        - if @competition.custom_form
+        - if @competition.custom_form.present?
           h4= t('.participants_signed_in')
           - if @competition.single?
             = render "#{@competition.custom_form}_table", sign_ups: limiter.singles.order('payments.updated_at')
@@ -83,7 +83,7 @@
     .row
       .large-12.columns
         h4 = t('.second_list')
-        - if @competition.custom_form
+        - if @competition.custom_form.present?
           = render "#{@competition.custom_form}_table", sign_ups: limiter.waiting.order(:created_at)
         - else
           = render "table", sign_ups: limiter.waiting.order(:created_at)

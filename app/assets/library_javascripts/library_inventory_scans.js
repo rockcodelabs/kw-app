@@ -1,4 +1,13 @@
 (() => {
+  const camera = document.getElementById('new-scan-image');
+  if (camera) {
+    const status = document.getElementById('new-scan-filename');
+    const initialStatus = status.textContent;
+    camera.addEventListener('change', () => {
+      status.textContent = camera.files.length ? `Wybrano: ${camera.files[0].name}` : initialStatus;
+    });
+  }
+
   document.querySelectorAll('form[data-scan-suggestion]').forEach(form => {
     const button = form.querySelector('button[type="submit"]');
     const status = form.querySelector('[data-scan-suggestion-status]');

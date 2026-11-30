@@ -61,8 +61,10 @@ header.library-page-header
           = form.label :kind, 'Rodzaj zdjęcia', for: 'new-scan-kind'
           = form.select :kind, available_kinds.invert.to_a, { include_blank: 'Wybierz rodzaj' }, id: 'new-scan-kind', required: true
         .library-field
-          = form.label :image, 'Zdjęcie', for: 'new-scan-image'
-          = form.file_field :image, id: 'new-scan-image', accept: 'image/*', capture: 'environment', required: true
-        = form.submit 'Dodaj zdjęcie', class: 'library-button'
+          .library-camera-picker
+            = form.label :image, 'Dodaj zdjęcie', for: 'new-scan-image', class: 'library-button'
+            = form.file_field :image, id: 'new-scan-image', accept: 'image/*', capture: 'environment', required: true, aria: { describedby: 'new-scan-filename' }
+          small#new-scan-filename aria-live="polite" Wybrane zdjęcie zapiszesz przyciskiem poniżej.
+        = form.submit 'Zapisz zdjęcie', class: 'library-button library-button--secondary'
 
 = javascript_include_tag 'library_inventory_scans', defer: true

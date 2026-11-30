@@ -56,6 +56,11 @@ RSpec.describe 'Library inventory scans administration', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(item.title, 'Zdjęcia: 1/5', 'Okładka', '5. Wolne miejsce')
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('label[for="new-scan-image"]').text).to eq('Dodaj zdjęcie')
+      expect(page.at_css('#new-scan-image[type="file"][accept="image/*"]')['capture']).to eq('environment')
+      expect(page.at_css('#new-scan-image').ancestors('form').first.at_css('input[type="submit"]')['value'])
+        .to eq('Zapisz zdjęcie')
     end
   end
 

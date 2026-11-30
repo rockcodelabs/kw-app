@@ -3,6 +3,9 @@
 module Library
   module Admin
     class InventoryChecksController < ::Admin::BaseController
+      layout 'library'
+      append_view_path 'app/components'
+
       before_action :authenticate_user!
       before_action :authorize_library_management!
       before_action :load_inventory
@@ -51,14 +54,20 @@ module Library
 
       def render_checked(item)
         respond_to do |format|
-          format.html { redirect_to admin_inventory_path(@inventory), notice: 'Oznaczono egzemplarz jako znaleziony' }
+          format.html do
+            redirect_to admin_inventory_path(@inventory, checked_item_id: item.id),
+                        notice: 'Oznaczono egzemplarz jako znaleziony', status: :see_other
+          end
           format.json { render json: { item: item_json(item) } }
         end
       end
 
       def render_created_item(item)
         respond_to do |format|
-          format.html { redirect_to admin_inventory_path(@inventory), notice: 'Dodano nowy egzemplarz' }
+          format.html do
+            redirect_to admin_inventory_path(@inventory, checked_item_id: item.id),
+                        notice: 'Dodano i oznaczono nowy egzemplarz', status: :see_other
+          end
           format.json { render json: { item: item_json(item) }, status: :created }
         end
       end
@@ -67,8 +76,18 @@ module Library
         code, value = failure
 
         respond_to do |format|
-          format.html { redirect_to admin_inventory_path(@inventory), alert: check_error_message(code) }
+          format.html { render_check_html_failure(code) }
           format.json { render_check_json_failure(code, value) }
+        end
+      end
+
+      def render_check_html_failure(code)
+        if code == :inventory_closed
+          redirect_to report_admin_inventory_path(@inventory),
+                      alert: check_error_message(code), status: :see_other
+        else
+          redirect_to lookup_admin_inventory_path(@inventory, number: params[:number]),
+                      alert: check_error_message(code), status: :see_other
         end
       end
 
@@ -92,9 +111,38 @@ module Library
         code, value = failure
 
         respond_to do |format|
-          format.html { redirect_to admin_inventory_path(@inventory), alert: create_item_error_message(code, value) }
+          format.html { render_create_item_html_failure(code, value) }
           format.json { render_create_item_json_failure(code, value) }
         end
+      end
+
+      def render_create_item_html_failure(code, value)
+        if code == :inventory_closed
+          redirect_to report_admin_inventory_path(@inventory),
+                      alert: 'Inwentaryzacja jest już zamknięta', status: :see_other
+        elsif code == :invalid
+          render_invalid_item(value)
+        else
+          redirect_to admin_inventory_path(@inventory, new_item: 1),
+                      alert: 'Nie udało się dodać egzemplarza', status: :see_other
+        end
+      end
+
+      def render_invalid_item(item)
+        report_result = Library::Inventory::Operation::Report.new.call(inventory: @inventory)
+        return render_inventory_failure if report_result.failure?
+
+        @report = report_result.success
+        @new_item = item
+        @show_new_item_form = true
+        @next_number = Library::ItemRecord.next_number
+        @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
+        render template: 'library/admin/inventories/show', status: :unprocessable_entity
+      end
+
+      def render_inventory_failure
+        redirect_to admin_inventories_path,
+                    alert: 'Nie udało się wczytać inwentaryzacji', status: :see_other
       end
 
       def render_create_item_json_failure(code, value)
@@ -116,12 +164,6 @@ module Library
         }.fetch(code, 'Nie udało się oznaczyć egzemplarza')
       end
 
-      def create_item_error_message(code, value)
-        return value.errors.full_messages.join(', ') if code == :invalid
-        return 'Inwentaryzacja jest już zamknięta' if code == :inventory_closed
-
-        'Nie udało się dodać egzemplarza'
-      end
 
       def item_json(item)
         item.slice(

@@ -1,0 +1,399 @@
+$ink: #17211e
+$muted: #5d6b66
+$surface: #ffffff
+$canvas: #f3f6f4
+$border: #d6dfdb
+$accent: #176c57
+$accent-dark: #0e4d3d
+$success: #16734f
+$warning: #9a5b09
+$danger: #a33131
+
+*
+  box-sizing: border-box
+
+html
+  color: $ink
+  background: $canvas
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
+  font-size: 16px
+  line-height: 1.5
+
+body
+  min-height: 100vh
+  min-height: 100dvh
+  margin: 0
+  background: $canvas
+
+button,
+input,
+select,
+textarea
+  font: inherit
+
+button,
+a
+  -webkit-tap-highlight-color: transparent
+
+a
+  color: $accent-dark
+
+*:focus-visible
+  outline: 3px solid #e09f24
+  outline-offset: 3px
+
+.library-skip-link
+  position: fixed
+  top: 0
+  left: 1rem
+  z-index: 20
+  padding: .75rem 1rem
+  transform: translateY(-120%)
+  color: #fff
+  background: $ink
+  border-radius: 0 0 .5rem .5rem
+
+  &:focus
+    transform: translateY(0)
+
+.library-shell__header
+  color: #fff
+  background: #173f35
+
+.library-shell__bar
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 1rem
+  width: 100%
+  max-width: 56rem
+  margin: 0 auto
+  padding: .8rem 1rem
+  padding-top: calc(.8rem + env(safe-area-inset-top))
+  padding-right: calc(1rem + env(safe-area-inset-right))
+  padding-left: calc(1rem + env(safe-area-inset-left))
+
+.library-shell__brand
+  color: #fff
+  font-weight: 750
+  text-decoration: none
+
+.library-shell__nav a
+  display: inline-flex
+  min-height: 2.75rem
+  align-items: center
+  color: #fff
+
+.library-shell__main
+  width: 100%
+  max-width: 56rem
+  margin: 0 auto
+  padding: 1rem
+  padding-right: calc(1rem + env(safe-area-inset-right))
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom))
+  padding-left: calc(1rem + env(safe-area-inset-left))
+
+.library-page-header
+  margin: .5rem 0 1.25rem
+
+  h1
+    margin: 0 0 .35rem
+    font-size: clamp(1.65rem, 6vw, 2.35rem)
+    line-height: 1.15
+
+  p
+    margin: 0
+    color: $muted
+
+.library-card
+  margin: 0 0 1rem
+  padding: 1rem
+  background: $surface
+  border: 1px solid $border
+  border-radius: .85rem
+  box-shadow: 0 2px 10px rgba(18, 46, 38, .06)
+
+.library-card--success
+  border-color: #8ecab4
+  background: #f0faf6
+
+.library-card--warning
+  border-color: #e0b66d
+  background: #fff9ee
+
+.library-card__eyebrow
+  margin: 0 0 .25rem
+  color: $muted
+  font-size: .82rem
+  font-weight: 700
+  letter-spacing: .04em
+  text-transform: uppercase
+
+.library-card__title
+  margin: 0 0 .5rem
+  font-size: 1.3rem
+  line-height: 1.25
+
+.library-card__meta
+  display: flex
+  flex-wrap: wrap
+  gap: .45rem
+  margin: .75rem 0
+
+.library-badge
+  display: inline-flex
+  align-items: center
+  min-height: 1.8rem
+  padding: .2rem .6rem
+  color: #24423a
+  background: #e8f0ed
+  border-radius: 999px
+  font-size: .86rem
+  font-weight: 650
+
+.library-badge--success
+  color: #0c553a
+  background: #dff4eb
+
+.library-badge--warning
+  color: #744308
+  background: #fff0d3
+
+.library-form
+  display: grid
+  gap: 1rem
+
+.library-field
+  display: grid
+  gap: .35rem
+
+  label,
+  .library-field__label
+    font-weight: 700
+
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea
+    width: 100%
+    min-height: 3rem
+    padding: .65rem .75rem
+    color: $ink
+    background: #fff
+    border: 1px solid #9dacA6
+    border-radius: .55rem
+
+  textarea
+    min-height: 7rem
+    resize: vertical
+
+.library-field--lookup input
+  min-height: 4rem
+  font-size: 1.7rem
+  font-weight: 750
+  letter-spacing: .04em
+
+.library-checkbox
+  display: flex
+  align-items: center
+  gap: .65rem
+  min-height: 3rem
+
+  input
+    width: 1.35rem
+    height: 1.35rem
+
+.library-actions
+  display: flex
+  flex-wrap: wrap
+  gap: .7rem
+  align-items: center
+
+.library-button
+  display: inline-flex
+  min-height: 3rem
+  align-items: center
+  justify-content: center
+  padding: .65rem 1rem
+  color: #fff
+  background: $accent
+  border: 1px solid $accent
+  border-radius: .55rem
+  font-weight: 750
+  line-height: 1.2
+  text-align: center
+  text-decoration: none
+  cursor: pointer
+
+  &:hover
+    background: $accent-dark
+    border-color: $accent-dark
+
+.library-button--secondary
+  color: $accent-dark
+  background: #fff
+  border-color: #7fa99d
+
+.library-button--danger
+  color: #fff
+  background: $danger
+  border-color: $danger
+
+.library-button--block
+  width: 100%
+
+.library-flash,
+.library-callout,
+.library-errors
+  margin: 0 0 1rem
+  padding: .85rem 1rem
+  border-radius: .65rem
+
+.library-flash--notice,
+.library-callout--success
+  color: #0b5238
+  background: #e0f5ec
+  border: 1px solid #91cbb6
+
+.library-flash--alert,
+.library-errors
+  color: #762424
+  background: #fff0f0
+  border: 1px solid #d9a0a0
+
+.library-callout--warning
+  color: #6f420b
+  background: #fff5e4
+  border: 1px solid #dfba78
+
+.library-errors h3
+  margin: 0 0 .4rem
+  font-size: 1rem
+
+.library-errors ul
+  margin: 0
+  padding-left: 1.25rem
+
+.library-round-header
+  display: grid
+  gap: 1rem
+  margin-bottom: 1rem
+
+.library-round-header__top
+  display: flex
+  flex-wrap: wrap
+  align-items: flex-start
+  justify-content: space-between
+  gap: .75rem
+
+  h1
+    margin: 0
+    font-size: clamp(1.45rem, 5vw, 2rem)
+
+.library-progress
+  display: grid
+  grid-template-columns: 1fr auto
+  gap: .35rem .75rem
+  align-items: center
+
+  progress
+    grid-column: 1 / -1
+    width: 100%
+    height: .8rem
+    accent-color: $success
+
+.library-stats
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: .75rem
+  margin-bottom: 1rem
+
+.library-stat
+  padding: .85rem
+  background: #fff
+  border: 1px solid $border
+  border-radius: .7rem
+
+.library-stat__value
+  display: block
+  font-size: 1.55rem
+  font-weight: 800
+
+.library-stat__label
+  color: $muted
+  font-size: .88rem
+
+.library-list
+  margin: 0
+  padding: 0
+  list-style: none
+
+.library-list__item
+  display: flex
+  justify-content: space-between
+  gap: .75rem
+  padding: .75rem 0
+  border-bottom: 1px solid $border
+
+  &:last-child
+    border-bottom: 0
+
+.library-list__secondary
+  color: $muted
+  font-size: .9rem
+
+.library-candidates
+  display: grid
+  gap: .75rem
+  margin: 0
+  padding: 0
+  list-style: none
+
+.library-candidate
+  display: block
+  min-height: 3.5rem
+  padding: .8rem
+  color: $ink
+  background: #fff
+  border: 1px solid #9db8af
+  border-radius: .6rem
+  text-decoration: none
+
+.library-definition-list
+  display: grid
+  grid-template-columns: minmax(6rem, auto) 1fr
+  gap: .35rem .8rem
+  margin: .75rem 0
+
+  dt
+    color: $muted
+
+  dd
+    margin: 0
+    font-weight: 600
+
+.library-section-title
+  margin: 1.5rem 0 .75rem
+  font-size: 1.2rem
+
+.library-muted
+  color: $muted
+
+@media (min-width: 42rem)
+  .library-shell__main
+    padding-top: 1.5rem
+
+  .library-card
+    padding: 1.25rem
+
+  .library-form--two-columns
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+  .library-form--two-columns .library-field--wide,
+  .library-form--two-columns .library-actions,
+  .library-form--two-columns .library-errors
+    grid-column: 1 / -1
+
+  .library-stats
+    grid-template-columns: repeat(5, minmax(0, 1fr))

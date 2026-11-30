@@ -78,6 +78,7 @@ scope module: 'library' do
     resources :tags
     resources :inventories, only: %i[index show create] do
       member do
+        get :lookup
         patch :close
         get :report
       end

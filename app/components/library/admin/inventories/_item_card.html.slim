@@ -1,0 +1,41 @@
+- document_types = { 'book' => 'Książka', 'magazine' => 'Czasopismo', 'guide' => 'Przewodnik' }
+- show_check_action = local_assigns.fetch(:show_check_action, false)
+
+article.library-card aria-labelledby="item-#{item.id}-title"
+  p.library-card__eyebrow= "Numer #{item.item_id}"
+  h2.library-card__title id="item-#{item.id}-title"= item.title
+  - if item.original_title.present?
+    p.library-muted= item.original_title
+
+  .library-card__meta
+    span.library-badge= document_types.fetch(item.doc_type, 'Inny typ')
+    span class="library-badge #{item.on_place? ? 'library-badge--success' : 'library-badge--warning'}"
+      = item.on_place? ? 'Na miejscu' : 'Wypożyczona'
+    - if item.reading_room?
+      span.library-badge Czytelnia
+    span.library-badge= "Zdjęcia: #{item.scans.size}/5"
+
+  dl.library-definition-list
+    - if item.authors.any?
+      dt Autorzy
+      dd= item.authors.map(&:name).join(', ')
+    - if item.publisher.present?
+      dt Wydawnictwo
+      dd= item.publisher
+    - if item.edition_info.present?
+      dt Wydanie
+      dd= item.edition_info
+    - if item.publishment_at.present?
+      dt Rok
+      dd= item.publishment_at.year
+
+  - if item.tags.any?
+    .library-card__meta aria-label="Tagi"
+      - item.tags.each do |tag|
+        span.library-badge= tag.name
+
+  - if show_check_action
+    = form_with url: admin_inventory_checks_path(inventory), method: :post, local: true, class: 'library-form' do
+      = hidden_field_tag :number, item.item_id
+      = hidden_field_tag :selected_item_id, item.id
+      = submit_tag 'Oznacz jako znalezioną', class: 'library-button library-button--block'

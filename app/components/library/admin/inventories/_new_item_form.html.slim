@@ -1,0 +1,40 @@
+section.library-card aria-labelledby="new-item-heading"
+  p.library-card__eyebrow= "Nowy numer: #{next_number}"
+  h2#new-item-heading.library-card__title Dodaj nową książkę
+  p.library-muted Numer zostanie przydzielony automatycznie po zapisaniu.
+
+  = form_with model: item, scope: :item, url: create_item_admin_inventory_checks_path(inventory), method: :post, local: true, class: 'library-form library-form--two-columns' do |form|
+    - if item.errors.any?
+      .library-errors role="alert"
+        h3 Popraw dane książki
+        ul
+          - item.errors.full_messages.each do |message|
+            li= message
+
+    .library-field.library-field--wide
+      = form.label :title, 'Tytuł'
+      = form.text_field :title, required: true, autocomplete: 'off'
+
+    .library-field
+      = form.label :doc_type, 'Rodzaj'
+      = form.select :doc_type, [['Książka', 'book'], ['Przewodnik', 'guide'], ['Czasopismo', 'magazine']], {}, required: true
+
+    .library-field
+      = form.label :original_title, 'Tytuł oryginalny'
+      = form.text_field :original_title, autocomplete: 'off'
+
+    .library-field
+      = form.label :publisher, 'Wydawnictwo'
+      = form.text_field :publisher, autocomplete: 'off'
+
+    .library-field
+      = form.label :edition_info, 'Informacja o wydaniu'
+      = form.text_field :edition_info, autocomplete: 'off'
+
+    .library-field.library-field--wide
+      label.library-checkbox
+        = form.check_box :reading_room
+        span Tylko do korzystania w czytelni
+
+    .library-actions
+      = form.submit 'Dodaj i oznacz jako znalezioną', class: 'library-button library-button--block'

@@ -1,0 +1,35 @@
+- content_for :title, 'Inwentaryzacja biblioteki - KW Kraków'
+
+header.library-page-header
+  h1 Rozpocznij inwentaryzację
+  p Utwórz nową rundę, aby sprawdzać książki numer po numerze.
+
+section.library-card aria-labelledby="start-inventory-heading"
+  h2#start-inventory-heading.library-card__title Nowa inwentaryzacja
+
+  = form_with model: @new_inventory, scope: :inventory, url: admin_inventories_path, local: true, class: 'library-form' do |form|
+    - if @new_inventory.errors.any?
+      .library-errors role="alert"
+        h3 Popraw nazwę rundy
+        ul
+          - @new_inventory.errors.full_messages.each do |message|
+            li= message
+
+    .library-field
+      = form.label :name, 'Nazwa'
+      = form.text_field :name, required: true, autofocus: true, autocomplete: 'off', placeholder: 'np. Inwentaryzacja 2026'
+
+    .library-actions
+      = form.submit 'Rozpocznij inwentaryzację', class: 'library-button library-button--block'
+
+- if @inventories.any?
+  section.library-card aria-labelledby="previous-inventories-heading"
+    h2#previous-inventories-heading.library-card__title Poprzednie rundy
+    ul.library-list
+      - @inventories.each do |inventory|
+        li.library-list__item
+          div
+            strong= inventory.name
+            .library-list__secondary
+              = inventory.started_at.strftime('%d.%m.%Y %H:%M')
+          = link_to 'Raport', report_admin_inventory_path(inventory), class: 'library-button library-button--secondary'

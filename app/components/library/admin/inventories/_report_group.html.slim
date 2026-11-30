@@ -1,0 +1,14 @@
+section.library-card
+  h2.library-card__title= title
+  p.library-muted= "Łącznie: #{items.size}"
+
+  - if items.any?
+    ul.library-list
+      - items.first(10).each do |item|
+        li.library-list__item
+          strong= item.title
+          span.library-list__secondary= "Numer #{item.item_id}"
+    - if items.size > 10
+      p.library-muted= "Pokazano pierwsze 10 z #{items.size}. Pełna lista pojawi się w rozbudowanym raporcie."
+  - else
+    p Brak pozycji w tej kategorii.

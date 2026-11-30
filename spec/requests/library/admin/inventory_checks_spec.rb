@@ -83,12 +83,13 @@ RSpec.describe 'Library inventory checks administration', type: :request do
       expect(Library::InventoryCheckRecord.count).to eq(0)
     end
 
-    it 'redirects an HTML success back to the round' do
+    it 'redirects an HTML success to the round confirmation' do
       item = create(:library_item, item_id: 123)
 
       post admin_inventory_checks_path(inventory), params: { number: item.item_id }
 
-      expect(response).to redirect_to(admin_inventory_path(inventory))
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(admin_inventory_path(inventory, checked_item_id: item.id))
     end
   end
 

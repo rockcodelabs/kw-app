@@ -6,9 +6,13 @@ module Library
       class Check
         include Dry::Monads[:result, :do]
 
+        def initialize(lookup: Lookup.new)
+          @lookup = lookup
+        end
+
         def call(number:, inventory: nil, selected_item_id: nil, note: nil)
           inventory = yield open_inventory(inventory)
-          item = yield find_item(number, selected_item_id)
+          item = yield lookup.call(number: number, selected_item_id: selected_item_id)
           yield persist_check(inventory, item, note)
 
           Success(item)
@@ -18,6 +22,8 @@ module Library
 
         private
 
+        attr_reader :lookup
+
         def open_inventory(inventory)
           inventory ||= Library::InventoryRecord.current
           return Failure([:no_inventory]) unless inventory
@@ -26,26 +32,6 @@ module Library
           Success(inventory)
         end
 
-        def find_item(number, selected_item_id)
-          parsed_number = Integer(number, exception: false)
-          return Failure([:unknown_number, number]) unless parsed_number
-
-          candidates = Library::ItemRecord.where(item_id: parsed_number).order(:id).to_a
-          return Failure([:unknown_number, parsed_number]) if candidates.empty?
-
-          select_candidate(candidates, selected_item_id)
-        end
-
-        def select_candidate(candidates, selected_item_id)
-          if selected_item_id.present?
-            selected = candidates.find { |candidate| candidate.id.to_s == selected_item_id.to_s }
-            return selected ? Success(selected) : Failure([:invalid_selection, candidates])
-          end
-
-          return Failure([:ambiguous_number, candidates]) if candidates.many?
-
-          Success(candidates.first)
-        end
 
         def persist_check(inventory, item, note)
           check = Library::InventoryCheckRecord.find_or_initialize_by(inventory: inventory, item: item)

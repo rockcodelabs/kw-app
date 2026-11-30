@@ -83,6 +83,13 @@ scope module: 'library' do
         get :report
       end
 
+      resources :items, only: [] do
+        resources :scans, only: %i[create update destroy], controller: :inventory_scans do
+          get :show, on: :collection, path: '', as: ''
+          patch :move, on: :member
+        end
+      end
+
       resources :checks, only: :create, controller: :inventory_checks do
         collection do
           post :create_item

@@ -38,7 +38,7 @@ FactoryBot.define do
 
   factory :library_scan, class: 'Library::ScanRecord' do
     association :item, factory: :library_item
-    sequence(:image) { |n| "scan-#{n}.jpg" }
+    image { Rack::Test::UploadedFile.new(Rails.root.join('spec/fixtures/files/library_scan.jpg').to_s, 'image/jpeg') }
     kind { :other }
 
     trait :cover do

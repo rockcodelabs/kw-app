@@ -1,0 +1,53 @@
+- content_for :title, 'Zdjęcia egzemplarza - Inwentaryzacja'
+- kinds = { 'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne' }
+- limit = Library::ScanRecord::MAX_PER_ITEM
+
+header.library-page-header
+  h1 Zdjęcia egzemplarza
+  p= "##{@item.item_id} · #{@item.title}"
+  p= "Zdjęcia: #{@scans.size}/#{limit}"
+  p Obsługiwane formaty: JPEG, PNG i WebP.
+
+.library-actions
+  = link_to 'Wróć do inwentaryzacji', lookup_admin_inventory_path(@inventory, number: @item.item_id, selected_item_id: @item.id), class: 'library-button library-button--secondary'
+
+- if @errors.any?
+  .library-errors role="alert"
+    strong Nie udało się zapisać zmiany
+    ul
+      - @errors.each do |error|
+        li= error
+
+- limit.times do |index|
+  - scan = @scans[index]
+  - slot = index + 1
+  section.library-card aria-labelledby="scan-slot-#{slot}"
+    h2.library-card__title id="scan-slot-#{slot}"
+      = "#{slot}. #{scan ? kinds.fetch(scan.kind) : 'Wolne miejsce'}"
+    - if scan
+      - scan_path = admin_inventory_item_scan_path(@inventory, @item.id, scan.id)
+      - move_path = move_admin_inventory_item_scan_path(@inventory, @item.id, scan.id)
+      = image_tag scan.image.url(:thumb), alt: "Zdjęcie #{slot}: #{kinds.fetch(scan.kind)}", class: 'library-scan-thumbnail'
+      = form_with scope: :scan, url: scan_path, method: :patch, local: true, multipart: true, class: 'library-form', data: { scan_upload: true } do |form|
+        .library-field
+          = form.label :image, 'Nowe zdjęcie', for: "scan-image-#{slot}"
+          = form.file_field :image, id: "scan-image-#{slot}", accept: 'image/*', capture: 'environment', required: true
+        = form.submit 'Zastąp zdjęcie', class: 'library-button library-button--secondary'
+      .library-actions
+        - if index.positive?
+          = button_to 'Przesuń w górę', move_path, method: :patch, params: { direction: 'up' }, class: 'library-button library-button--secondary'
+        - if slot < @scans.size
+          = button_to 'Przesuń w dół', move_path, method: :patch, params: { direction: 'down' }, class: 'library-button library-button--secondary'
+        = button_to 'Usuń zdjęcie', scan_path, method: :delete, class: 'library-button library-button--danger'
+    - elsif index == @scans.size
+      - available_kinds = @scans.any? { |entry| entry.kind == 'cover' } ? kinds.except('cover') : kinds
+      = form_with scope: :scan, url: admin_inventory_item_scans_path(@inventory, @item.id), method: :post, local: true, multipart: true, class: 'library-form', data: { scan_upload: true } do |form|
+        .library-field
+          = form.label :kind, 'Rodzaj zdjęcia', for: 'new-scan-kind'
+          = form.select :kind, available_kinds.invert.to_a, { include_blank: 'Wybierz rodzaj' }, id: 'new-scan-kind', required: true
+        .library-field
+          = form.label :image, 'Zdjęcie', for: 'new-scan-image'
+          = form.file_field :image, id: 'new-scan-image', accept: 'image/*', capture: 'environment', required: true
+        = form.submit 'Dodaj zdjęcie', class: 'library-button'
+
+= javascript_include_tag 'library_inventory_scans', defer: true

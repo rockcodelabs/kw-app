@@ -7,6 +7,8 @@
     p.library-card__eyebrow Gotowe
     h2#checked-item-heading.library-card__title Oznaczono jako znalezioną
     strong= "##{@checked_item.item_id} · #{@checked_item.title}"
+    .library-actions
+      = link_to 'Zarządzaj zdjęciami', admin_inventory_item_scans_path(@inventory, @checked_item.id), class: 'library-button library-button--secondary'
 
 = render 'library/admin/inventories/lookup_form', inventory: @inventory, lookup_number: @lookup_number
 

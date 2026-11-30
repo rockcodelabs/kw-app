@@ -34,6 +34,9 @@ article.library-card aria-labelledby="item-#{item.id}-title"
       - item.tags.each do |tag|
         span.library-badge= tag.name
 
+  .library-actions
+    = link_to 'Zarządzaj zdjęciami', admin_inventory_item_scans_path(inventory, item.id), class: 'library-button library-button--secondary'
+
   - if show_check_action
     = form_with url: admin_inventory_checks_path(inventory), method: :post, local: true, class: 'library-form' do
       = hidden_field_tag :number, item.item_id

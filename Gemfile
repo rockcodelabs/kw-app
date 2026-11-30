@@ -89,6 +89,7 @@ group :development do
 end
 
 group :development, :test do
+  gem 'rubocop', '~> 1.0', require: false
   gem 'rspec-rails', '~> 7.1'
   gem 'factory_bot_rails', '~> 6.4'
   gem 'faker', '~> 3.5'

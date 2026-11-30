@@ -59,6 +59,139 @@ RSpec.describe 'Library inventory scans administration', type: :request do
     end
   end
 
+  describe 'catalog metadata suggestions' do
+    let(:suggest_path) { suggest_admin_inventory_item_scans_path(inventory, item.id) }
+    let(:save_suggestion_path) { save_suggestion_admin_inventory_item_scans_path(inventory, item.id) }
+    let(:suggest_metadata) { instance_double(Library::Inventory::Operation::SuggestMetadata) }
+    let(:scan) { create(:library_scan, :cover, item: item) }
+    let(:edited_fields) { { title: 'Poprawiony tytuł', publisher: 'Poprawione wydawnictwo', year: '2021' } }
+
+    before do
+      allow(Library::Inventory::Operation::SuggestMetadata).to receive(:new).and_return(suggest_metadata)
+    end
+
+    it 'offers an unchecked scan selection and discloses what is sent to OpenAI' do
+      scan
+      get scans_path
+
+      expect(response).to have_http_status(:ok)
+      page = Nokogiri::HTML(response.body)
+      form = page.at_css("form[action='#{suggest_path}'][method='post']")
+      expect(form.css('input[type="checkbox"][name="scan_ids[]"]').map { |input| input['value'] })
+        .to eq([scan.id.to_s])
+      expect(form.at_css('input[name="scan_ids[]"][checked]')).to be_nil
+      expect(form.text).to include('Wybierz zdjęcia do wysłania', 'Przygotuj propozycję z OpenAI')
+      expect(page.at_css('#scan-suggestion-disclosure').text).to include(
+        'Wybrane zdjęcia zostaną wysłane do OpenAI', 'Dane katalogowe nie zmienią się bez zatwierdzenia.'
+      )
+
+    end
+
+    it 'previews the suggestion without writing catalog data' do
+      allow(suggest_metadata).to receive(:call).and_return(
+        Dry::Monads.Success({ title: 'Sugerowany tytuł', year: 1998 })
+      )
+
+      expect do
+        post suggest_path, params: { scan_ids: [scan.id.to_s] }
+      end.not_to change { item.reload.attributes }
+
+      expect(suggest_metadata).to have_received(:call).with(item: item, scan_ids: [scan.id.to_s]).once
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('Propozycja danych katalogowych', 'Różni się od bieżącej wartości')
+      form = Nokogiri::HTML(response.body).at_css("form[action='#{save_suggestion_path}']")
+      expect(form.at_css('input[name="_method"]')['value']).to eq('patch')
+      expect(form.at_css('input[name="item[title]"]')['value']).to eq('Sugerowany tytuł')
+      expect(form.at_css('input[name="item[year]"]')['value']).to eq('1998')
+    end
+
+    it 'returns 422 on timeout without writing and leaves a manual editing form' do
+      allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Failure(:timeout))
+
+      expect do
+        post suggest_path, params: { scan_ids: [scan.id.to_s] }
+      end.not_to change { item.reload.attributes }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css('[role="alert"]').text).not_to be_blank
+      form = page.at_css("form[action='#{save_suggestion_path}']")
+      expect(form.at_css('input[name="item[title]"]')['value']).to eq(item.title)
+      expect(form.at_css('input[type="submit"]')['value']).to eq('Zapisz dane katalogowe')
+    end
+
+    it 'saves the explicitly edited catalog fields and redirects with 303' do
+      patch save_suggestion_path, params: { item: edited_fields }
+
+      expect(response).to have_http_status(:see_other)
+      expect(item.reload).to have_attributes(title: edited_fields[:title], publisher: edited_fields[:publisher])
+      expect(item.publishment_at.year).to eq(2021)
+    end
+
+    it 'returns 422 for invalid edits without writing any submitted fields' do
+      expect do
+        patch save_suggestion_path, params: { item: edited_fields.merge(title: '') }
+      end.not_to change { item.reload.attributes }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include('Nie udało się zapisać danych')
+      form = Nokogiri::HTML(response.body).at_css("form[action='#{save_suggestion_path}']")
+      expect(form.at_css('input[name="item[publisher]"]')['value']).to eq(edited_fields[:publisher])
+    end
+
+    it 'keeps the existing date and rolls back tag edits when the title is invalid' do
+      original_tag = create(:library_tag)
+      replacement_tag = create(:library_tag)
+      original_date = Date.new(2021, 6, 15)
+      item.update!(publishment_at: original_date, tag_ids: [original_tag.id])
+
+      patch save_suggestion_path, params: { item: edited_fields.merge(title: '', tag_ids: [replacement_tag.id]) }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(item.reload.tag_ids).to eq([original_tag.id])
+      expect(item.publishment_at).to eq(original_date)
+
+      patch save_suggestion_path, params: { item: edited_fields }
+
+      expect(response).to have_http_status(:see_other)
+      expect(item.reload.publishment_at).to eq(original_date)
+    end
+
+    shared_examples 'blocked catalog suggestions' do
+      it 'redirects suggestion requests without calling OpenAI' do
+        post suggest_path, params: { scan_ids: [scan.id.to_s] }
+
+        expect(response).to redirect_to(blocked_path)
+        expect(response).to have_http_status(blocked_status)
+      end
+
+      it 'redirects save requests without writing catalog data' do
+        expect do
+          patch save_suggestion_path, params: { item: edited_fields }
+        end.not_to change { item.reload.attributes }
+
+        expect(response).to redirect_to(blocked_path)
+        expect(response).to have_http_status(blocked_status)
+      end
+    end
+
+    context 'without the library role' do
+      let(:user) { create(:user) }
+      let(:blocked_path) { root_path }
+      let(:blocked_status) { :redirect }
+
+      it_behaves_like 'blocked catalog suggestions'
+    end
+
+    context 'when the inventory is closed' do
+      let(:inventory) { create(:library_inventory, :closed) }
+      let(:blocked_path) { report_admin_inventory_path(inventory) }
+      let(:blocked_status) { :see_other }
+
+      it_behaves_like 'blocked catalog suggestions'
+    end
+  end
+
   describe 'POST upload' do
     it 'stores a scan on the item and redirects with 303' do
       expect do

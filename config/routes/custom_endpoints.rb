@@ -86,6 +86,8 @@ scope module: 'library' do
       resources :items, only: [] do
         resources :scans, only: %i[create update destroy], controller: :inventory_scans do
           get :show, on: :collection, path: '', as: ''
+          post :suggest, on: :collection
+          patch :save_suggestion, on: :collection
           patch :move, on: :member
         end
       end

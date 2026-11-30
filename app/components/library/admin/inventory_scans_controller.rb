@@ -32,7 +32,41 @@ module Library
         mutate(:move, direction: params[:direction])
       end
 
+      def suggest
+        result = Inventory::Operation::SuggestMetadata.new.call(item: @item, scan_ids: params[:scan_ids])
+        if result.success?
+          render_suggestion(result.success)
+        else
+          render_suggestion({}, ['Nie udało się pobrać propozycji. Wpisz dane ręcznie lub spróbuj ponownie.'],
+                            status: :unprocessable_entity)
+        end
+      end
+
+      def save_suggestion
+        attributes = params.require(:item).permit(
+          :title, :original_title, :publisher, :edition_info, :doc_type, :region, :description, :year,
+          disciplines: [], countries: [], tag_ids: []
+        ).to_h.symbolize_keys
+        result = Inventory::Operation::SaveSuggestion.new.call(inventory: @inventory, item: @item, attributes: attributes)
+        if result.success?
+          redirect_to admin_inventory_item_scans_path(@inventory, @item.id),
+                      notice: 'Zapisano dane katalogowe', status: :see_other
+        elsif result.failure == :closed
+          redirect_to_report
+        else
+          render_suggestion(attributes, result.failure, status: :unprocessable_entity)
+        end
+      end
+
       private
+
+      def render_suggestion(suggestion, errors = [], status: :ok)
+        @item.reload if errors.any?
+        @suggestion = suggestion
+        @errors = errors
+        @tags = Library::TagRecord.order(:name, :id)
+        render :suggestion, status: status
+      end
 
       def load_context
         authorize! :manage, Library::ItemRecord

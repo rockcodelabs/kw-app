@@ -1,4 +1,27 @@
 (() => {
+  document.querySelectorAll('form[data-scan-suggestion]').forEach(form => {
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.querySelector('[data-scan-suggestion-status]');
+
+    form.addEventListener('submit', event => {
+      if (button.disabled) {
+        event.preventDefault();
+      } else if (!form.querySelector('input[type="checkbox"]:checked')) {
+        event.preventDefault();
+        status.textContent = 'Wybierz co najmniej jedno zdjęcie.';
+        form.querySelector('input[type="checkbox"]').focus();
+      } else {
+        button.disabled = true;
+        status.textContent = 'Trwa przygotowywanie propozycji…';
+      }
+    });
+
+    window.addEventListener('pageshow', () => {
+      button.disabled = false;
+      status.textContent = '';
+    });
+  });
+
   const maxSide = 2000;
   if (!window.createImageBitmap || !window.DataTransfer || !window.File ||
       !HTMLCanvasElement.prototype.toBlob || !HTMLFormElement.prototype.requestSubmit) return;

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class PaymentsController < ApplicationController
   def index
   end
@@ -45,7 +47,7 @@ class PaymentsController < ApplicationController
   end
 
   def charge
-    payment = Db::Payment.find(params[:id])
+    payment = find_payment_for_charge
 
     if payment.payable.is_a?(Events::Db::SignUpRecord)
       unless payment.payable
@@ -71,5 +73,32 @@ class PaymentsController < ApplicationController
     end
     result.wrong_payment_url { |message:| redirect_to root_path, alert: message }
     result.dotpay_request_error { |message:| redirect_to root_path, alert: message }
+  end
+
+  private
+
+  def find_payment_for_charge
+    Db::Payment.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    logger.warn({
+      event: 'payment_charge_not_found',
+      payment_id: params[:id].to_s[/\A[0-9]{1,20}\z/],
+      request_id: request.request_id,
+      method: request.request_method,
+      signed_in: user_signed_in?,
+      referrer: charge_referrer_source
+    }.to_json)
+    raise
+  end
+
+  def charge_referrer_source
+    return 'absent' if request.referer.blank?
+
+    referrer = URI.parse(request.referer)
+    return 'invalid' unless referrer.is_a?(URI::HTTP) && referrer.host.present?
+
+    referrer.host.casecmp?(request.host) ? 'same_host' : 'external'
+  rescue URI::InvalidURIError
+    'invalid'
   end
 end

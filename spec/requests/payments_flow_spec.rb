@@ -26,6 +26,24 @@ RSpec.describe 'Payments flow', type: :request do
 
   before { ActiveJob::Base.queue_adapter = :test }
 
+  describe 'GET /payments/:id/charge for a missing payment' do
+    it 'logs request context without logging the referrer URL' do
+      allow(PaymentsController.logger).to receive(:warn).and_call_original
+      missing_id = Db::Payment.maximum(:id).to_i + 1
+
+      get charge_payment_path(missing_id), headers: {
+        'Referer' => 'http://www.example.com/old-link?token=redacted-in-log',
+        'X-Request-Id' => 'missing-payment-test'
+      }
+
+      expect(response).to have_http_status(:found)
+      expect(PaymentsController.logger).to have_received(:warn).with({
+        event: 'payment_charge_not_found', payment_id: missing_id.to_s,
+        request_id: 'missing-payment-test', method: 'GET', signed_in: false, referrer: 'same_host'
+      }.to_json)
+    end
+  end
+
   describe 'POST /api/payments/status (Dotpay callback)' do
     it 'marks a sign-up payment as prepaid and answers OK' do
       post status_api_payments_path, params: { control: payment.dotpay_id, operation_status: 'completed' }

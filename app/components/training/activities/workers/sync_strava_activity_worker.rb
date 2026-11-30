@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 module Training
   module Activities
     module Workers
@@ -25,6 +27,11 @@ module Training
             rating: 2
           )
           route.photos.create(remote_file_url: activity.photos.primary.urls['600']) if activity.photos.count >= 1
+        rescue Strava::Errors::Fault => e
+          raise unless e.response_status == 403
+
+          logger.warn('Strava activity import skipped: access forbidden (HTTP 403)')
+          false
         end
 
         def strava_fetcher

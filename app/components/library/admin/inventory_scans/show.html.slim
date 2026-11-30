@@ -1,0 +1,70 @@
+- content_for :title, 'Zdjęcia egzemplarza - Inwentaryzacja'
+- kinds = { 'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne' }
+- limit = Library::ScanRecord::MAX_PER_ITEM
+
+header.library-page-header
+  h1 Zdjęcia egzemplarza
+  p= "##{@item.item_id} · #{@item.title}"
+  p= "Zdjęcia: #{@scans.size}/#{limit}"
+  p Obsługiwane formaty: JPEG, PNG i WebP.
+
+.library-actions
+  = link_to 'Wróć do inwentaryzacji', lookup_admin_inventory_path(@inventory, number: @item.item_id, selected_item_id: @item.id), class: 'library-button library-button--secondary'
+
+- if @errors.any?
+  .library-errors role="alert"
+    strong Nie udało się zapisać zmiany
+    ul
+      - @errors.each do |error|
+        li= error
+
+- if @scans.any?
+  section.library-card aria-labelledby="scan-suggestion-heading"
+    h2#scan-suggestion-heading.library-card__title Zaproponuj dane katalogowe
+    p#scan-suggestion-disclosure.library-muted Wybrane zdjęcia zostaną wysłane do OpenAI w celu przygotowania propozycji. Dane katalogowe nie zmienią się bez zatwierdzenia.
+    = form_with url: suggest_admin_inventory_item_scans_path(@inventory, @item.id), method: :post, local: true, class: 'library-form', data: { scan_suggestion: true } do
+      fieldset.library-field aria-describedby="scan-suggestion-disclosure"
+        legend Wybierz zdjęcia do wysłania
+        - @scans.each_with_index do |scan, index|
+          label.library-checkbox
+            = check_box_tag 'scan_ids[]', scan.id, false, id: "suggest-scan-#{scan.id}"
+            span= "#{index + 1}. #{kinds.fetch(scan.kind)}"
+      .library-actions
+        = button_tag 'Przygotuj propozycję z OpenAI', type: 'submit', class: 'library-button'
+      div role="status" data-scan-suggestion-status="true"
+
+- limit.times do |index|
+  - scan = @scans[index]
+  - slot = index + 1
+  section.library-card aria-labelledby="scan-slot-#{slot}"
+    h2.library-card__title id="scan-slot-#{slot}"
+      = "#{slot}. #{scan ? kinds.fetch(scan.kind) : 'Wolne miejsce'}"
+    - if scan
+      - scan_path = admin_inventory_item_scan_path(@inventory, @item.id, scan.id)
+      - move_path = move_admin_inventory_item_scan_path(@inventory, @item.id, scan.id)
+      = image_tag scan.image.url(:thumb), alt: "Zdjęcie #{slot}: #{kinds.fetch(scan.kind)}", class: 'library-scan-thumbnail'
+      = form_with scope: :scan, url: scan_path, method: :patch, local: true, multipart: true, class: 'library-form', data: { scan_upload: true } do |form|
+        .library-field
+          = form.label :image, 'Nowe zdjęcie', for: "scan-image-#{slot}"
+          = form.file_field :image, id: "scan-image-#{slot}", accept: 'image/*', capture: 'environment', required: true
+        = form.submit 'Zastąp zdjęcie', class: 'library-button library-button--secondary'
+      .library-actions
+        - if index.positive?
+          = button_to 'Przesuń w górę', move_path, method: :patch, params: { direction: 'up' }, class: 'library-button library-button--secondary'
+        - if slot < @scans.size
+          = button_to 'Przesuń w dół', move_path, method: :patch, params: { direction: 'down' }, class: 'library-button library-button--secondary'
+        = button_to 'Usuń zdjęcie', scan_path, method: :delete, class: 'library-button library-button--danger'
+    - elsif index == @scans.size
+      - available_kinds = @scans.any? { |entry| entry.kind == 'cover' } ? kinds.except('cover') : kinds
+      = form_with scope: :scan, url: admin_inventory_item_scans_path(@inventory, @item.id), method: :post, local: true, multipart: true, class: 'library-form', data: { scan_upload: true } do |form|
+        .library-field
+          = form.label :kind, 'Rodzaj zdjęcia', for: 'new-scan-kind'
+          = form.select :kind, available_kinds.invert.to_a, { include_blank: 'Wybierz rodzaj' }, id: 'new-scan-kind', required: true
+        .library-field
+          .library-camera-picker
+            = form.label :image, 'Dodaj zdjęcie', for: 'new-scan-image', class: 'library-button'
+            = form.file_field :image, id: 'new-scan-image', accept: 'image/*', capture: 'environment', required: true, aria: { describedby: 'new-scan-filename' }
+          small#new-scan-filename aria-live="polite" Wybrane zdjęcie zapiszesz przyciskiem poniżej.
+        = form.submit 'Zapisz zdjęcie', class: 'library-button library-button--secondary'
+
+= javascript_include_tag 'library_inventory_scans', defer: true

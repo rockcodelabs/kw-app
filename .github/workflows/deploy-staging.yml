@@ -54,6 +54,7 @@ jobs:
           ID_REDIS_PASSWORD: b4b3b0ce-46fe-4068-a477-b3da0110f721
           ID_APPSIGNAL: 10b644fb-ce8b-4d58-b0ac-b5050105f27e
           ID_STRAVA: e48a96fa-0e1a-42b9-9393-b505010605a2
+          ID_OPENAI_API_KEY: dece6b88-c99d-42bc-b57c-b51200b1735e
         run: |
           command -v jq >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y jq; }
 
@@ -75,6 +76,7 @@ jobs:
           fetch REDIS_PASSWORD          "$ID_REDIS_PASSWORD"
           fetch APPSIGNAL_PUSH_API_KEY  "$ID_APPSIGNAL"
           fetch STRAVA_VERIFY_TOKEN     "$ID_STRAVA"
+          fetch OPENAI_API_KEY          "$ID_OPENAI_API_KEY"
 
           echo "✅ All secrets fetched successfully from Bitwarden Secrets Manager!"
       

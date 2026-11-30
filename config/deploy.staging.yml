@@ -9,6 +9,9 @@ servers:
   web:
     hosts:
       - pi5main.local
+    env:
+      secret:
+        - OPENAI_API_KEY
   job:
     hosts:
       - pi5main.local

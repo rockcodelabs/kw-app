@@ -3,6 +3,7 @@
 //= link_directory ../javascripts .js
 //= link_directory ../javascripts .js.coffee
 //= link_directory ../javascripts .js.erb
+//= link library_inventory_scans.js
 //= link_directory ../stylesheets .css
 //= link_directory ../stylesheets .scss
 //= link_directory ../stylesheets .sass

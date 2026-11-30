@@ -19,6 +19,8 @@ module Library
 
     self.table_name = 'library_item_scans'
 
+    mount_uploader :image, Library::ScanUploader
+
     belongs_to :item, class_name: 'Library::ItemRecord', foreign_key: :item_id
 
     # Prefixed (kind_cover?, kind_map?...) because a plain `map` value would clash with Relation#map.

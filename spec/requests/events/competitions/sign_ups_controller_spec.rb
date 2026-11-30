@@ -23,6 +23,16 @@ RSpec.describe 'Events::Competitions::SignUpsController', type: :request do
     }
   end
 
+  describe 'GET index with a blank custom form' do
+    let(:custom_form) { '' }
+
+    it 'renders the sign-up lists using the default table' do
+      get competition_sign_ups_path(competition)
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
+
   describe 'POST create (default form)' do
     it 'creates the sign up' do
       expect { post competition_sign_ups_path(competition), params: { sign_up: sign_up } }

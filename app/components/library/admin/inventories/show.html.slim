@@ -1,0 +1,40 @@
+- content_for :title, "#{@inventory.name} - Inwentaryzacja"
+
+= render 'library/admin/inventories/round_header', inventory: @inventory, report: @report
+
+- if @checked_item
+  section.library-card.library-card--success aria-labelledby="checked-item-heading"
+    p.library-card__eyebrow Gotowe
+    h2#checked-item-heading.library-card__title Oznaczono jako znalezioną
+    strong= "##{@checked_item.item_id} · #{@checked_item.title}"
+    .library-actions
+      = link_to 'Zarządzaj zdjęciami', admin_inventory_item_scans_path(@inventory, @checked_item.id), class: 'library-button library-button--secondary'
+
+= render 'library/admin/inventories/lookup_form', inventory: @inventory, lookup_number: @lookup_number
+
+- if @lookup_item
+  = render 'library/admin/inventories/item_card', item: @lookup_item, inventory: @inventory, show_check_action: true
+- elsif @lookup_candidates
+  = render 'library/admin/inventories/candidates', candidates: @lookup_candidates, inventory: @inventory, number: @lookup_number
+- elsif @unknown_number
+  .library-callout.library-callout--warning role="status"
+    strong= "Nie znaleziono książki o numerze #{@unknown_number}"
+    p Sprawdź numer albo dodaj egzemplarz jako nową książkę.
+
+- if @show_new_item_form
+  = render 'library/admin/inventories/new_item_form', item: @new_item, inventory: @inventory, next_number: @next_number
+- else
+  .library-actions
+    = link_to 'Dodaj książkę bez etykiety', admin_inventory_path(@inventory, new_item: 1), class: 'library-button library-button--secondary library-button--block'
+
+- if @recent_checks.any?
+  section.library-card aria-labelledby="recent-checks-heading"
+    h2#recent-checks-heading.library-card__title Ostatnio znalezione
+    ul.library-list
+      - @recent_checks.each do |check|
+        li.library-list__item
+          div
+            strong= check.item.title
+            .library-list__secondary= "Numer #{check.item.item_id}"
+          time.library-list__secondary datetime=check.checked_at.iso8601
+            = check.checked_at.strftime('%H:%M')

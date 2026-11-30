@@ -76,6 +76,28 @@ end
 scope module: 'library' do
   namespace :admin do
     resources :tags
+    resources :inventories, only: %i[index show create] do
+      member do
+        get :lookup
+        patch :close
+        get :report
+      end
+
+      resources :items, only: [] do
+        resources :scans, only: %i[create update destroy], controller: :inventory_scans do
+          get :show, on: :collection, path: '', as: ''
+          post :suggest, on: :collection
+          patch :save_suggestion, on: :collection
+          patch :move, on: :member
+        end
+      end
+
+      resources :checks, only: :create, controller: :inventory_checks do
+        collection do
+          post :create_item
+        end
+      end
+    end
   end
 end
 

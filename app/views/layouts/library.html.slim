@@ -1,0 +1,25 @@
+doctype html
+html lang="pl"
+  head
+    meta charset="utf-8"
+    meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"
+    meta name="theme-color" content="#173f35"
+    title == content_for?(:title) ? yield(:title) : 'Inwentaryzacja biblioteki - KW Kraków'
+    = csrf_meta_tags
+    = stylesheet_link_tag 'library', media: 'all'
+
+  body
+    a.library-skip-link href="#main-content" Przejdź do treści
+    header.library-shell__header
+      .library-shell__bar
+        = link_to 'Biblioteka KW Kraków', admin_inventories_path, class: 'library-shell__brand'
+        nav.library-shell__nav aria-label="Nawigacja biblioteki"
+          = link_to 'Katalog', biblioteka_path
+
+    main#main-content.library-shell__main
+      - flash.each do |type, message|
+        - role = type.to_s == 'alert' ? 'alert' : 'status'
+        div class="library-flash library-flash--#{type}" role=role
+          = message
+
+      == yield

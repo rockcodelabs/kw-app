@@ -1,0 +1,10 @@
+section.library-card.library-card--warning aria-labelledby="candidates-heading"
+  h2#candidates-heading.library-card__title Ten numer ma kilka książek
+  p Wybierz książkę, którą masz w ręce. Wybór nadal nie oznaczy jej jako znalezionej.
+
+  ul.library-candidates
+    - candidates.each do |item|
+      li
+        = link_to lookup_admin_inventory_path(inventory, number: number, selected_item_id: item.id), class: 'library-candidate' do
+          strong= item.title
+          span.library-list__secondary= " · rekord #{item.id}"

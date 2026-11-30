@@ -16,7 +16,8 @@
             b Rejon: 
             = @request.area
         .large-6.columns
-          = render partial: 'likes/button', locals: { likeable: @request, button_text_like: "Polub!", button_text_unlike: "Odlub!" }
+          - if user_signed_in?
+            = render partial: 'likes/button', locals: { likeable: @request, button_text_like: "Polub!", button_text_unlike: "Odlub!" }
           - if user_signed_in? && current_user.roles.include?('photo_competition')
             b Ilość polubień: [ 
             b= @request.likes.count

@@ -10,8 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_11_28_130100) do
-
+ActiveRecord::Schema[7.0].define(version: 2026_12_02_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -1306,6 +1305,7 @@ ActiveRecord::Schema.define(version: 2026_11_28_130100) do
     t.boolean "regular_climbing", default: true, null: false
     t.boolean "trad_climbing", default: false, null: false
     t.boolean "sport_climbing", default: false, null: false
+    t.string "reset_password_token_purpose"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["slug"], name: "index_users_on_slug", unique: true

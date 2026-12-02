@@ -141,6 +141,7 @@ pl:
       odd: musi być nieparzyste
       present: musi być puste
       taken: zostało już zajęte
+      too_many_bytes: jest za długie (maksymalnie %{count} bajty)
       too_long:
         few: jest za długie (maksymalnie %{count} znaki)
         many: jest za długie (maksymalnie %{count} znaków)

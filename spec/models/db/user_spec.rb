@@ -3,6 +3,26 @@
 require 'rails_helper'
 
 RSpec.describe Db::User, type: :model do
+  describe 'password length' do
+    it 'stores and authenticates a 72-byte ASCII password' do
+      password = "#{'a' * 71}b"
+      user = create(:user)
+
+      expect(user.reset_password(password, password)).to be(true)
+      expect(user.reload.valid_password?(password)).to be(true)
+      expect(user.valid_password?('a' * 72)).to be(false)
+    end
+
+    it 'rejects a multibyte password exceeding the bcrypt limit with a Polish message' do
+      user = build(:user, password: 'ą' * 37, password_confirmation: 'ą' * 37)
+
+      I18n.with_locale(:pl) do
+        expect(user).not_to be_valid
+        expect(user.errors[:password]).to include('jest za długie (maksymalnie 72 bajty)')
+      end
+    end
+  end
+
   describe 'password links' do
     include ActiveSupport::Testing::TimeHelpers
     let(:user) { create(:user) }

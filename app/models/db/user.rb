@@ -74,6 +74,7 @@ class Db::User < ActiveRecord::Base
 
   validates :phone, :kw_id, :first_name, :last_name, presence: true
   validates :kw_id, :email, uniqueness: true
+  validate :password_fits_bcrypt
 
   scope :first_name, -> (name) { where first_name: name }
   scope :last_name, -> (name) { where last_name: name }
@@ -217,6 +218,15 @@ class Db::User < ActiveRecord::Base
     end
 
     I18n.with_locale(my_locale) { super(notification, *args) }
+  end
+
+  private
+
+  def password_fits_bcrypt
+    return unless password && password.bytesize > 72
+    return if errors.of_kind?(:password, :too_long)
+
+    errors.add(:password, :too_many_bytes, count: 72)
   end
 
   protected

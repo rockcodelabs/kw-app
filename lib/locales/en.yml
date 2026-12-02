@@ -1,4 +1,7 @@
 en:
+  errors:
+    messages:
+      too_many_bytes: is too long (maximum %{count} bytes)
   course_seats_html: "<b>Zapisanych osób</b>: %{seats}"
   course_max_seats_html: "<b>Ilość wszystkich miejsc</b>: %{max_seats}"
   course_price_html: "<b>Cena kursu</b>: %{price} zł"

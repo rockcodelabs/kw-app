@@ -59,7 +59,7 @@ module Admin
           user.password = SecureRandom.hex(4)
           if user.valid?
             user.save
-            user.send_reset_password_instructions
+            user.send_initial_password_instructions
           end
         end
         ProfileMailer.accepted(@profile).deliver_later
@@ -131,7 +131,7 @@ module Admin
           accepted: true,
           accepted_at: Time.zone.now
         )
-        user.send_reset_password_instructions
+        user.send_initial_password_instructions
         if profile.payment.present? && profile.payment.paid?
           fee = Db::Membership::Fee.create!(
             year: Membership::Activement.new.payment_year,

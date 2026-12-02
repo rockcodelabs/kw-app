@@ -165,6 +165,23 @@ class Db::User < ActiveRecord::Base
     Membership::Activement.new(user: self).active_and_regular?
   end
 
+  def send_initial_password_instructions
+    send_reset_password_instructions(purpose: 'initial_password')
+  end
+
+  def send_reset_password_instructions(purpose: nil)
+    # Write the purpose with the token even if this instance predates another reset request.
+    reset_password_token_purpose_will_change!
+    self.reset_password_token_purpose = purpose
+    super()
+  end
+
+  def reset_password_period_valid?
+    return super unless reset_password_token_purpose == 'initial_password'
+
+    reset_password_sent_at && reset_password_sent_at.utc >= 48.hours.ago.utc
+  end
+
   def strava_token
     return nil unless strava_client_id && strava_client_secret && strava_access_token && strava_refresh_token
     return strava_access_token if Time.current < strava_expires_at
@@ -200,5 +217,12 @@ class Db::User < ActiveRecord::Base
     end
 
     I18n.with_locale(my_locale) { super(notification, *args) }
+  end
+
+  protected
+
+  def clear_reset_password_token
+    super
+    self.reset_password_token_purpose = nil
   end
 end

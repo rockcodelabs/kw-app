@@ -28,6 +28,29 @@ RSpec.describe Library::Inventory::Operation::Check do
       expect(Library::InventoryCheckRecord.count).to eq(0)
     end
 
+    it 'adds countries given as a String or an Array without duplicating them' do
+      item = create(:library_item, item_id: 123, countries: ['Polska'])
+
+      expect(operation.call(inventory: inventory, number: 123, country: 'Czechy')).to be_success
+      expect(operation.call(inventory: inventory, number: 123, country: ['', 'Polska', 'Słowacja', 'Słowacja'])).to be_success
+
+      expect(item.reload.countries).to eq(%w[Polska Czechy Słowacja])
+    end
+
+    it 'rejects an unknown country in an Array before recording anything' do
+      item = create(:library_item, item_id: 123)
+
+      result = operation.call(inventory: inventory, number: 123, country: %w[Polska Atlantyda],
+                              label_status: 'needed', flag_needed: '1')
+
+      expect(result.failure).to eq(:invalid_country)
+      expect(Library::InventoryCheckRecord.count).to eq(0)
+      item.reload
+      expect(item.countries).to eq([])
+      expect(item.flag_needed).to be(false)
+      expect(item).to be_label_unknown
+    end
+
     it 'leaves the label state alone when none is submitted' do
       item = create(:library_item, item_id: 123)
       item.update_columns(label_status: :present)

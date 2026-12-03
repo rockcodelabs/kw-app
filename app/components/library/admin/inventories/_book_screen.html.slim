@@ -12,7 +12,7 @@
 
   section.library-card aria-labelledby="book-label-heading"
     h2#book-label-heading.library-visually-hidden Etykieta książki
-    = render 'library/admin/item_labels/state_fields', item: item, id_prefix: 'book', form_id: check_form_id
+    = render 'library/admin/item_labels/state_fields', item: item, id_prefix: 'book', form_id: check_form_id, frequent_countries: @frequent_countries
     small.library-muted Zapisze się razem z przyciskiem Zgadza się.
     - if item.label_needed? || item.flag_needed?
       .library-actions.library-label-print

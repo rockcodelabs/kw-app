@@ -11,9 +11,11 @@ module Library
 
         # label_status: 'present' | 'needed' | 'unknown'; flag_needed: truthy/falsy (nil leaves it unchanged);
         # printed: 'label' (label stuck on) or 'flag' (flag printed), both clear the matching print request;
-        # country: a Library::Catalog country that is added to the book (the flag label shows it).
-        def call(item:, label_status: nil, flag_needed: nil, printed: nil, country: nil)
-          changes = yield build_changes(item, label_status, flag_needed, printed, country)
+        # country: a Library::Catalog country name or an Array of them (from `country[]`), added to the book
+        # (the flag label shows the code); one unknown name rejects the whole call, nothing is written.
+        # require_country: fail with :country_required when a flag request would be left without any country.
+        def call(item:, label_status: nil, flag_needed: nil, printed: nil, country: nil, require_country: false)
+          changes = yield build_changes(item, label_status, flag_needed, printed, country, require_country)
           item.update_columns(changes.merge(updated_at: Time.current)) if changes.any?
 
           Success(item)
@@ -21,14 +23,20 @@ module Library
           Failure([:database_error, e])
         end
 
+        # A String or an Array (`country[]` with a blank option sends "") as a list of distinct names.
+        def self.normalize_countries(value)
+          Array(value).map(&:to_s).compact_blank.uniq
+        end
+
         private
 
-        def build_changes(item, label_status, flag_needed, printed, country)
+        def build_changes(item, label_status, flag_needed, printed, country, require_country)
           changes = {}
-          if country.present?
-            return Failure(:invalid_country) unless Catalog::COUNTRIES.include?(country.to_s)
+          new_countries = self.class.normalize_countries(country)
+          if new_countries.any?
+            return Failure(:invalid_country) unless (new_countries - Catalog::COUNTRIES).empty?
 
-            changes[:countries] = (item.countries + [country.to_s]).uniq
+            changes[:countries] = (item.countries + new_countries).uniq
           end
           if label_status.present?
             return Failure(:invalid_label_status) unless ItemRecord.label_statuses.key?(label_status.to_s)
@@ -46,6 +54,9 @@ module Library
               changes[:flag_needed] = false
             end
           end
+
+          return Failure(:country_required) if require_country && changes[:flag_needed] == true &&
+                                               changes.fetch(:countries, item.countries).empty?
 
           Success(changes)
         end

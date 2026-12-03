@@ -13,7 +13,7 @@ module Library
 
       def show
         respond_to do |format|
-          format.html
+          format.html { @frequent_countries = Library::ItemRecord.frequent_countries }
           format.png do
             return head :not_found unless @item.item_id
 
@@ -37,13 +37,14 @@ module Library
           label_status: params[:label_status],
           flag_needed: params[:flag_needed],
           printed: params[:printed],
-          country: params[:country]
+          country: params[:country],
+          require_country: ActiveModel::Type::Boolean.new.cast(params[:require_country]) || false
         )
 
         if result.success?
           redirect_to after_update_path, notice: update_notice, status: :see_other
         else
-          redirect_to after_update_path, alert: 'Nie uda\u0142o si\u0119 zapisa\u0107 stanu etykiety', status: :see_other
+          redirect_to after_update_path, alert: update_alert(result.failure), status: :see_other
         end
       end
 
@@ -70,6 +71,14 @@ module Library
           end
         when 'list' then labels_admin_inventory_path(@inventory)
         else admin_inventory_item_label_path(@inventory, @item.id)
+        end
+      end
+
+      def update_alert(failure)
+        case failure
+        when :country_required then 'Wybierz kraj, aby przygotować flagę'
+        when :invalid_country then 'Wybierz kraj z listy'
+        else 'Nie udało się zapisać stanu etykiety'
         end
       end
 

@@ -77,6 +77,18 @@ RSpec.describe 'Library item labels', type: :request do
       expect(open_image['target']).to eq('_blank')
     end
 
+    it 'talks about no barcode, Code 128 or flag pictures, with or without a country' do
+      [[], %w[Polska Słowacja]].each do |countries|
+        item.update_columns(countries: countries, flag_needed: true)
+
+        get label_path
+
+        text = [response.body, *page.css('img').map { |img| img['alt'] }].join(' ')
+        expect(text).not_to match(/code ?128|barcode|kod(em)? kreskow|rastr|czarno-bia/i)
+        expect(page.at_css('img.library-label-preview__image')['alt']).to eq('Podgląd etykiety z numerem 123')
+      end
+    end
+
     it 'links back to the book on the working screen for a round in progress' do
       get label_path
 
@@ -256,6 +268,7 @@ RSpec.describe 'Library item labels', type: :request do
     end
 
     let(:flag_section) { page.at_css('section[aria-labelledby="label-flag-heading"]') }
+    let(:default_countries) { Library::ItemRecord::DEFAULT_FREQUENT_COUNTRIES }
 
     it 'shows a flag card with preview, download and open links for every country of the book' do
       item.update_columns(countries: %w[Polska Słowacja])
@@ -263,15 +276,15 @@ RSpec.describe 'Library item labels', type: :request do
       get label_path
 
       expect(flag_section.at_css('h2').text).to eq('Flaga kraju')
-      expect(flag_section.text).to include('Drukarka jest czarno-biała: flaga jest rastrowana, kod kraju obok pomaga odróżnić kolory.')
+      expect(flag_section.text).not_to include('czarno-biała', 'rastrowana')
       cards = flag_section.css('article.library-flag-card')
-      expect(cards.map { |card| card.at_css('h3').text }).to eq(%w[Polska Słowacja])
+      expect(cards.map { |card| card.at_css('h3').text }).to eq(['Flaga: Polska (PL)', 'Flaga: Słowacja (SK)'])
       { 'Polska' => 'pl', 'Słowacja' => 'sk' }.each_with_index do |(country, code), index|
         card = cards[index]
         image = card.at_css('img.library-flag-preview__image')
         expect(image['src']).to eq(flag_png_path(country))
         expect(image['src']).to include('.png', "country=#{CGI.escape(country)}")
-        expect(image['alt']).to eq("Flaga: #{country}")
+        expect(image['alt']).to eq("Flaga: #{country} (#{code.upcase})")
         expect([image['width'], image['height']]).to eq(%w[320 96])
         download = card.at_css('a[download]')
         expect(download.text).to eq('Pobierz PNG')
@@ -282,7 +295,7 @@ RSpec.describe 'Library item labels', type: :request do
         expect(open_image['target']).to eq('_blank')
       end
       expect(flag_section.at_css('.library-callout')).to be_nil
-      expect(flag_section.at_css('select')).to be_nil
+      expect(flag_section.at_css('select, input[name="country[]"]')).to be_nil
     end
 
     it 'skips a country that has no flag' do
@@ -290,12 +303,12 @@ RSpec.describe 'Library item labels', type: :request do
 
       get label_path
 
-      expect(flag_section.css('article.library-flag-card').map { |card| card.at_css('h3').text }).to eq(['Polska'])
+      expect(flag_section.css('article.library-flag-card').map { |card| card.at_css('h3').text }).to eq(['Flaga: Polska (PL)'])
       expect(flag_section.text).not_to include('Atlantyda')
       expect(page.css('img[src*="Atlantyda"]')).to be_empty
     end
 
-    it 'asks for a country when the book has none and offers a required select form' do
+    it 'asks for a country when the book has none and offers country buttons in a form that requires a choice' do
       get label_path
 
       expect(flag_section.css('article.library-flag-card')).to be_empty
@@ -304,13 +317,36 @@ RSpec.describe 'Library item labels', type: :request do
       expect(form['action']).to eq(label_path)
       expect(form.at_css('input[name="_method"]')['value']).to eq('patch')
       expect(form.at_css('input[name="flag_needed"]')['value']).to eq('1')
-      select = form.at_css('select[name="country"]')
-      expect(select['required']).to be_present
+      expect(form.at_css('input[name="require_country"]')['value']).to eq('1')
+      expect(form.at_css('input[name="return_to"]')['value']).to eq('book')
+
+      chips = form.css('label.library-chip')
+      expect(chips.map { |chip| chip.text.strip }).to eq(default_countries)
+      expect(chips.map { |chip| chip.at_css('input')['type'] }.uniq).to eq(['checkbox'])
+      expect(chips.map { |chip| chip.at_css('input')['name'] }.uniq).to eq(['country[]'])
+      expect(chips.map { |chip| chip.at_css('input')['form'] }.uniq).to eq([nil])
+      expect(form.at_css('details summary').text).to eq('Inny kraj')
+      select = form.at_css('details select[name="country[]"]')
+      expect(select['form']).to be_nil
       options = select.css('option')
       expect(options.first.text).to eq('Wybierz kraj')
       expect(options.first['value']).to eq('')
-      expect(options.drop(1).map { |option| option['value'] }).to eq(Library::Catalog::COUNTRIES)
-      expect(page.css('select[name="country"]').size).to eq(1)
+      expect(options.drop(1).map { |option| option['value'] }).to eq(Library::Catalog::COUNTRIES - default_countries)
+      expect(page.css('select').size).to eq(1)
+      expect(page.css('input[name="country[]"]').size).to eq(10)
+    end
+
+    it 'orders the country buttons by how often the countries are used' do
+      create(:library_item, countries: %w[Nepal Polska])
+      create(:library_item, countries: %w[Nepal])
+
+      get label_path
+
+      chips = flag_section.css('form label.library-chip').map { |chip| chip.text.strip }
+      expect(chips).to eq(Library::ItemRecord.frequent_countries)
+      expect(chips.first(2)).to eq(%w[Nepal Polska])
+      expect(chips.size).to eq(10)
+      expect(flag_section.css('details select option').map { |option| option['value'] }).not_to include('Nepal')
     end
 
     it 'shows the flag print form only while a flag is requested' do
@@ -327,16 +363,57 @@ RSpec.describe 'Library item labels', type: :request do
       expect(form.at_css('input[name="flag_needed"]')['value']).to eq('1')
     end
 
-    it 'lets the librarian add one more country in the state form' do
+    it 'lets the librarian add one more country in the state form with the book country not offered again' do
       item.update_columns(countries: ['Polska'])
 
       get label_path
 
       state_form = button('Zapisz stan etykiety').ancestors('form').first
       expect(state_form.at_css('.library-country-list').text).to eq('Kraj: Polska')
-      expect(state_form.at_xpath('.//label[normalize-space()="Dodaj kraj"]')).to be_present
-      expect(state_form.at_css('select[name="country"]')['required']).to be_nil
+      expect(state_form.at_css('.library-country-picker legend').text).to eq('Dodaj kraj')
+      chips = state_form.css('label.library-chip input[name="country[]"]')
+      expect(chips.size).to eq(9)
+      expect(chips.map { |input| input['value'] }).not_to include('Polska')
+      expect(state_form.css('select[name="country[]"] option').map { |option| option['value'] }).not_to include('Polska')
+      expect(state_form.at_css('select[name="country[]"]')['required']).to be_nil
       expect(state_form.at_css('label.library-checkbox').text.strip).to eq('Dodatkowo: flaga kraju do wydruku')
+      expect(state_form.text).to include('Na fladze drukuje się kod kraju, np. PL.')
+    end
+
+    it 'saves several countries chosen with buttons in one go' do
+      patch label_path, params: { country: %w[Słowacja Czechy], flag_needed: '1', require_country: '1', return_to: 'book' }
+
+      item.reload
+      expect(item.countries).to eq(%w[Słowacja Czechy])
+      expect(item.flag_needed).to be(true)
+    end
+
+    it 'requires a choice in the no-country form: nothing chosen means an alert and no change' do
+      patch label_path, params: { country: [''], flag_needed: '1', require_country: '1', return_to: 'book' }
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(lookup_admin_inventory_path(inventory, number: 123, selected_item_id: item.id))
+      expect(flash[:alert]).to eq('Wybierz kraj, aby przygotować flagę')
+      item.reload
+      expect(item.countries).to be_empty
+      expect(item.flag_needed).to be(false)
+    end
+
+    it 'accepts the no-country form when only the Inny kraj select was used' do
+      patch label_path, params: { country: ['', 'Nepal'], flag_needed: '1', require_country: '1' }
+
+      expect(flash[:alert]).to be_nil
+      expect(item.reload.countries).to eq(['Nepal'])
+    end
+
+    it 'does not require a country for the state form that leaves the flag as it is' do
+      item.update_columns(flag_needed: true)
+
+      patch label_path, params: { label_status: 'present', flag_needed: '1', country: [''] }
+
+      expect(flash[:alert]).to be_nil
+      expect(item.reload).to be_label_present
+      expect(item.flag_needed).to be(true)
     end
 
     it 'saves a country with the flag request from the no-country form' do
@@ -361,10 +438,26 @@ RSpec.describe 'Library item labels', type: :request do
       patch label_path, params: { country: 'Atlantyda', flag_needed: '1' }
 
       expect(response).to have_http_status(:see_other)
+      expect(flash[:alert]).to eq('Wybierz kraj z listy')
+      item.reload
+      expect(item.countries).to be_empty
+      expect(item.flag_needed).to be(false)
+    end
+
+    it 'rejects an array with one unknown country atomically' do
+      patch label_path, params: { country: %w[Polska Atlantyda], flag_needed: '1', label_status: 'present' }
+
       expect(flash[:alert]).to be_present
       item.reload
       expect(item.countries).to be_empty
       expect(item.flag_needed).to be(false)
+      expect(item).to be_label_needed
+    end
+
+    it 'ignores duplicate values in an array' do
+      patch label_path, params: { country: %w[Polska Polska Słowacja Polska] }
+
+      expect(item.reload.countries).to eq(%w[Polska Słowacja])
     end
 
     it 'has unique element ids with and without countries' do
@@ -375,7 +468,7 @@ RSpec.describe 'Library item labels', type: :request do
       item.update_columns(countries: %w[Polska Słowacja], flag_needed: true)
       get label_path
       ids = Nokogiri::HTML(response.body).css('[id]').map { |node| node['id'] }
-      expect(ids).to include('label-page-country')
+      expect(ids).to include('label-page-country', 'label-page-country-0')
       expect(ids).to eq(ids.uniq)
     end
   end
@@ -469,7 +562,7 @@ RSpec.describe 'Library item labels', type: :request do
       expect(node['type']).to eq('button')
       job = JSON.parse(node['data-print-job'])
       expect(job['png']).to eq(flag_png_path('Polska'))
-      expect(job['title']).to eq('Flaga: Polska')
+      expect(job['title']).to eq('Flaga: PL')
       expect(job['mark']).to eq(flag_mark)
       expect(page.css('[data-print-all]')).to be_empty
     end
@@ -492,7 +585,7 @@ RSpec.describe 'Library item labels', type: :request do
       singles = flag_cards.map do |card|
         JSON.parse(card.at_xpath('.//button[normalize-space()="Drukuj flagę"]')['data-print-job'])
       end
-      expect(singles.map { |job| job['title'] }).to eq(['Flaga: Polska', 'Flaga: Słowacja'])
+      expect(singles.map { |job| job['title'] }).to eq(['Flaga: PL', 'Flaga: SK'])
       expect(singles.map { |job| job['png'] }).to eq([flag_png_path('Polska'), flag_png_path('Słowacja')])
       expect(singles.map { |job| job['mark'] }).to eq([nil, nil])
 
@@ -500,7 +593,7 @@ RSpec.describe 'Library item labels', type: :request do
       expect(batch['type']).to eq('button')
       expect(batch.attributes.key?('data-print-all')).to be(true)
       jobs = JSON.parse(batch['data-jobs'])
-      expect(jobs.map { |job| job['title'] }).to eq(['Flaga: Polska', 'Flaga: Słowacja'])
+      expect(jobs.map { |job| job['title'] }).to eq(['Flaga: PL', 'Flaga: SK'])
       expect(jobs.map { |job| job['mark'] }).to eq([nil, flag_mark])
     end
 
@@ -634,7 +727,7 @@ RSpec.describe 'Library item labels', type: :request do
       get labels_admin_inventory_path(inventory)
 
       both_card, flag_card = cards
-      expect(both_card.css('.library-badge').map(&:text)).to eq(['Brak etykiety', 'Flaga: Polska'])
+      expect(both_card.css('.library-badge').map(&:text)).to eq(['Brak etykiety', 'Flaga: PL'])
       expect(both_card.at_xpath('.//a[normalize-space()="Pokaż etykietę"]')['href'])
         .to eq(admin_inventory_item_label_path(inventory, both.id))
       forms = both_card.css('form')
@@ -646,7 +739,7 @@ RSpec.describe 'Library item labels', type: :request do
         expect(form.at_css('input[name="return_to"]')['value']).to eq('list')
       end
 
-      expect(flag_card.css('.library-badge').map(&:text)).to eq(['Flaga: Słowacja, Czechy'])
+      expect(flag_card.css('.library-badge').map(&:text)).to eq(['Flaga: SK, CZ'])
       expect(flag_card.at_xpath('.//a[normalize-space()="Pokaż etykietę"]')['href'])
         .to eq(admin_inventory_item_label_path(inventory, flag_only.id))
       expect(flag_card.css('form').map { |form| form.at_css('input[name="printed"]')['value'] }).to eq(['flag'])
@@ -711,7 +804,7 @@ RSpec.describe 'Library item labels', type: :request do
         expect(batch['type']).to eq('button')
         jobs = JSON.parse(batch['data-jobs'])
         expect(jobs.map { |job| job['title'] }).to eq(
-          ['Flaga: Czechy', '#20 Obie', 'Flaga: Polska', 'Flaga: Słowacja', '#30 Tylko etykieta']
+          ['Flaga: CZ', '#20 Obie', 'Flaga: PL', 'Flaga: SK', '#30 Tylko etykieta']
         )
         expect(jobs.map { |job| job['png'] }).to eq(
           [flag_png_path_for(flag_only, 'Czechy'),

@@ -9,7 +9,7 @@
   - if item.label_needed?
     - jobs << { png: admin_inventory_item_label_path(@inventory, item.id, format: :png), title: "##{item.item_id} #{item.title}", mark: { url: label_path, params: { printed: 'label', return_to: 'list' } } }
   - if item.flag_needed?
-    - flag_jobs = item.countries.select { |country| Library::Label::Flags.supported?(country) }.map { |country| { png: admin_inventory_item_label_path(@inventory, item.id, format: :png, country: country), title: "Flaga: #{country}", mark: nil } }
+    - flag_jobs = item.countries.select { |country| Library::Label::Flags.supported?(country) }.map { |country| { png: admin_inventory_item_label_path(@inventory, item.id, format: :png, country: country), title: "Flaga: #{Library::Label::Flags.code(country)}", mark: nil } }
     - flag_jobs[-1] = flag_jobs.last.merge(mark: { url: label_path, params: { printed: 'flag', return_to: 'list' } }) if flag_jobs.any?
     - jobs.concat(flag_jobs)
   - item_jobs[item.id] = jobs
@@ -43,7 +43,7 @@ div data-label-printer=true
         - if item.label_needed?
           span.library-badge.library-badge--warning Brak etykiety
         - if item.flag_needed?
-          span.library-badge.library-badge--warning= "Flaga: #{item.countries.any? ? item.countries.join(', ') : 'brak kraju'}"
+          span.library-badge.library-badge--warning= "Flaga: #{item.countries.any? ? item.countries.map { |country| Library::Label::Flags.code(country) || country }.join(', ') : 'brak kraju'}"
       .library-actions.library-label-actions
         = link_to 'Pokaż etykietę', label_path, class: 'library-button library-label-actions__form'
         - if jobs.size == 1

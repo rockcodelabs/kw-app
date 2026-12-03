@@ -432,6 +432,8 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
     describe 'label state' do
       let(:fieldset) { page.at_css('fieldset.library-fieldset') }
+      let(:picker) { page.at_css('fieldset.library-country-picker') }
+      let(:default_countries) { Library::ItemRecord::DEFAULT_FREQUENT_COUNTRIES }
       let(:form_id) { page.at_css('.library-sticky-bar form')['id'] }
 
       def selected_state
@@ -444,6 +446,7 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         expect(fieldset.at_css('legend').text).to eq('Etykieta')
         chips = fieldset.css('label.library-chip')
         expect(chips.map { |chip| chip.text.strip }).to eq(['Etykieta jest', 'Brak etykiety, do wydruku'])
+        expect(fieldset.text).to include('Na fladze drukuje się kod kraju, np. PL.')
         expect(chips.map { |chip| chip.at_css('input[type="radio"]')['value'] }).to eq(%w[present needed])
         expect(fieldset.at_css('input[type="hidden"][name="flag_needed"]')['value']).to eq('0')
         expect(fieldset.at_css('input[type="checkbox"][name="flag_needed"]')['value']).to eq('1')
@@ -456,6 +459,8 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         expect(form_id).to be_present
         inputs = fieldset.css('input')
         expect(inputs.size).to eq(4)
+        expect(page.css('input[name="country[]"], select[name="country[]"]').map { |node| node['form'] }.uniq)
+          .to eq([form_id])
         expect(inputs.map { |input| input['form'] }.uniq).to eq([form_id])
         expect(page.css("##{form_id}").size).to eq(1)
         expect(fieldset.ancestors('form')).to be_empty
@@ -522,32 +527,68 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         expect(inventory.checked_items).to contain_exactly(item)
       end
 
-      it 'shows the country select attached to the check form when the book has no country' do
+      it 'shows 10 country buttons and an Inny kraj select, all attached to the check form' do
         open_book
 
-        select = fieldset.at_css('select[name="country"]')
-        expect(select['form']).to eq(form_id)
-        expect(select['required']).to be_nil
+        expect(picker.at_css('legend').text).to eq('Kraj do flagi')
+        expect(page.at_css('.library-country-list')).to be_nil
+        chips = picker.css('label.library-chip')
+        expect(chips.size).to eq(10)
+        expect(chips.map { |chip| chip.text.strip }).to eq(default_countries)
+        inputs = chips.map { |chip| chip.at_css('input') }
+        expect(inputs.map { |input| [input['type'], input['name'], input['value']] })
+          .to eq(default_countries.map { |name| ['checkbox', 'country[]', name] })
+        expect(inputs.map { |input| input['checked'] }.compact).to be_empty
+
+        details = picker.at_css('details.library-other-country')
+        expect(details['open']).to be_nil
+        expect(details.at_css('summary').text).to eq('Inny kraj')
+        select = details.at_css('select[name="country[]"]')
         expect(select['id']).to eq('book-country')
-        expect(fieldset.at_css('label[for="book-country"]').text).to eq('Kraj do flagi')
+        expect(select['required']).to be_nil
+        expect(details.at_css('label[for="book-country"]')).to be_present
         options = select.css('option')
         expect(options.first.text).to eq('Wybierz kraj')
         expect(options.first['value']).to eq('')
-        expect(options.drop(1).map { |option| option['value'] }).to eq(Library::Catalog::COUNTRIES)
-        expect(fieldset.at_css('.library-country-list')).to be_nil
-        expect(select.ancestors('form')).to be_empty
+        expect(options.drop(1).map { |option| option['value'] }).to eq(Library::Catalog::COUNTRIES - default_countries)
+
+        (inputs + [select]).each do |input|
+          expect(input['form']).to eq(form_id)
+          expect(input.ancestors('form')).to be_empty
+        end
+        expect(page.css('select[name="country"]')).to be_empty
+        ids = page.css('[id]').map { |node| node['id'] }
+        expect(ids).to eq(ids.uniq)
       end
 
-      it 'lists the book countries and still allows adding another one' do
+      it 'orders the buttons by use in the catalog, padded with the default countries' do
+        create(:library_item, countries: %w[Nepal Peru])
+        create(:library_item, countries: %w[Nepal Polska])
+        create(:library_item, countries: %w[Nepal Polska Peru])
+
+        open_book
+
+        chips = picker.css('label.library-chip').map { |chip| chip.text.strip }
+        expect(chips).to eq(%w[Nepal Polska Peru Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja])
+        expect(picker.css('details select option').map { |option| option['value'] }).to include('Hiszpania', 'Słowenia')
+        expect(picker.css('details select option').map { |option| option['value'] }).not_to include('Nepal', 'Polska')
+      end
+
+      it 'lists the book countries as a badge and does not offer them again' do
         item.update_columns(countries: %w[Polska Słowacja])
 
         open_book
 
-        expect(fieldset.at_css('.library-country-list').text).to eq('Kraj: Polska, Słowacja')
-        select = fieldset.at_css('select[name="country"]')
+        expect(page.at_css('.library-country-list').text).to eq('Kraj: Polska, Słowacja')
+        expect(picker.at_css('legend').text).to eq('Dodaj kraj')
+        values = picker.css('label.library-chip input').map { |input| input['value'] }
+        expect(values).to eq(default_countries - %w[Polska Słowacja])
+        select = picker.at_css('select[name="country[]"]')
         expect(select['form']).to eq(form_id)
         expect(select['required']).to be_nil
-        expect(fieldset.at_css('label[for="book-country"]').text).to eq('Dodaj kraj')
+        expect(select.css('option').map { |option| option['value'] }).not_to include('Polska', 'Słowacja')
+        expect(select.css('option').map { |option| option['value'] }.compact_blank)
+          .to eq(Library::Catalog::COUNTRIES - default_countries)
       end
 
       it 'stores the chosen country and the flag request with the check' do
@@ -559,6 +600,39 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         item.reload
         expect(item.countries).to eq(['Słowacja'])
         expect(item.flag_needed).to be(true)
+        expect(inventory.checked_items).to contain_exactly(item)
+      end
+
+      it 'stores several countries sent as country[] with the check' do
+        item.update_columns(countries: ['Polska'])
+
+        post admin_inventory_checks_path(inventory),
+             params: { number: item.item_id, selected_item_id: item.id, flag_needed: '1',
+                       country: ['Słowacja', 'Czechy', ''] }
+
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(admin_inventory_path(inventory, checked_item_id: item.id))
+        item.reload
+        expect(item.countries).to eq(%w[Polska Słowacja Czechy])
+        expect(item.flag_needed).to be(true)
+        expect(inventory.checked_items).to contain_exactly(item)
+      end
+
+      it 'persists both countries of a check posted with two buttons' do
+        post admin_inventory_checks_path(inventory),
+             params: { number: item.item_id, selected_item_id: item.id, country: %w[Austria Niemcy] }
+
+        expect(item.reload.countries).to eq(%w[Austria Niemcy])
+      end
+
+      it 'does not require a country on the book screen even when the flag is requested' do
+        post admin_inventory_checks_path(inventory),
+             params: { number: item.item_id, selected_item_id: item.id, flag_needed: '1', country: [''] }
+
+        expect(response).to have_http_status(:see_other)
+        expect(flash[:alert]).to be_nil
+        expect(item.reload.flag_needed).to be(true)
+        expect(item.countries).to be_empty
         expect(inventory.checked_items).to contain_exactly(item)
       end
 
@@ -588,6 +662,27 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
         expect(flash[:alert]).to eq('Wybierz kraj z listy')
         expect(item.reload.countries).to be_empty
+        expect(inventory.checked_items).to be_empty
+      end
+
+      it 'rejects an array with an unknown country atomically: no check, no country, no label change' do
+        post admin_inventory_checks_path(inventory),
+             params: { number: item.item_id, selected_item_id: item.id, label_status: 'needed',
+                       flag_needed: '1', country: %w[Polska Atlantyda] }
+
+        expect(flash[:alert]).to eq('Wybierz kraj z listy')
+        item.reload
+        expect(item.countries).to be_empty
+        expect(item.flag_needed).to be(false)
+        expect(item).not_to be_label_needed
+        expect(inventory.checked_items).to be_empty
+      end
+
+      it 'ignores duplicate values in the array' do
+        post admin_inventory_checks_path(inventory),
+             params: { number: item.item_id, selected_item_id: item.id, country: %w[Polska Polska Czechy Polska] }
+
+        expect(item.reload.countries).to eq(%w[Polska Czechy])
       end
     end
 

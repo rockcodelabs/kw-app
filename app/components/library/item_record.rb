@@ -76,6 +76,26 @@ module Library
       (maximum(:item_id) || 0) + 1
     end
 
+    # Shown as buttons until the data says which countries are really used.
+    DEFAULT_FREQUENT_COUNTRIES = %w[
+      Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania Słowenia
+    ].freeze
+
+    # Catalog countries ordered by the number of books that use them (ties: catalog order), padded with
+    # DEFAULT_FREQUENT_COUNTRIES and then the rest of the catalog, so it always returns exactly `limit` names
+    # (as long as the catalog is that big). Names outside the catalog (legacy data) are ignored.
+    def self.frequent_countries(limit = 10)
+      used = connection.select_rows(<<~SQL.squish).to_h { |name, count| [name, count.to_i] }
+        SELECT country, COUNT(*) FROM (
+          SELECT DISTINCT id, unnest(countries) AS country FROM #{quoted_table_name}
+        ) AS book_countries GROUP BY country
+      SQL
+      by_use = Catalog::COUNTRIES.select { |name| used.key?(name) }
+                                 .sort_by.with_index { |name, index| [-used.fetch(name), index] }
+
+      (by_use + DEFAULT_FREQUENT_COUNTRIES + Catalog::COUNTRIES).uniq.first(limit)
+    end
+
     def on_place?
       !library_item_reservations.where(back_at: nil).any?
     end

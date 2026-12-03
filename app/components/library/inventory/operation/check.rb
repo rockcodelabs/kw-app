@@ -14,9 +14,10 @@ module Library
         def call(number:, inventory: nil, selected_item_id: nil, note: nil, label_status: nil, flag_needed: nil, country: nil)
           inventory = yield open_inventory(inventory)
           yield validate_label_status(label_status)
+          countries = yield validate_countries(country)
           item = yield lookup.call(number: number, selected_item_id: selected_item_id)
           yield persist_check(inventory, item, note)
-          yield update_label.call(item: item, label_status: label_status, flag_needed: flag_needed, country: country)
+          yield update_label.call(item: item, label_status: label_status, flag_needed: flag_needed, country: countries)
 
           Success(item)
         rescue ActiveRecord::ActiveRecordError => e
@@ -33,6 +34,14 @@ module Library
           Failure(:invalid_label_status)
         end
 
+        # `country` is a String or an Array (from `country[]`); an unknown name rejects the check before any write.
+        def validate_countries(country)
+          countries = UpdateLabel.normalize_countries(country)
+          return Failure(:invalid_country) unless (countries - Catalog::COUNTRIES).empty?
+
+          Success(countries)
+        end
+
         def open_inventory(inventory)
           inventory ||= Library::InventoryRecord.current
           return Failure([:no_inventory]) unless inventory
@@ -40,7 +49,6 @@ module Library
 
           Success(inventory)
         end
-
 
         def persist_check(inventory, item, note)
           check = Library::InventoryCheckRecord.find_or_initialize_by(inventory: inventory, item: item)

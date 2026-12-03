@@ -1,39 +1,15 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require_relative 'label_pixels_helper'
 
 RSpec.describe Library::Label::FlagImage do
+  include LabelPixelsHelper
+
   let(:png_signature) { "\x89PNG\r\n\x1A\n".b }
-
-  # Returns rows of 8-bit gray values decoded by ImageMagick.
-  def decode(png, width, height)
-    bytes = Tempfile.create(['flag_label', '.png'], binmode: true) do |input|
-      input.write(png)
-      input.flush
-      decode_file(input.path)
-    end
-    expect(bytes.size).to eq(width * height)
-    bytes.each_slice(width).to_a
-  end
-
-  def decode_file(path)
-    Tempfile.create(['flag_label', '.gray'], binmode: true) do |output|
-      MiniMagick.convert do |tool|
-        tool << path.to_s
-        tool.colorspace 'Gray'
-        tool.depth 8
-        tool << "gray:#{output.path}"
-      end
-      File.binread(output.path).bytes
-    end
-  end
 
   def landscape_pixels(country)
     decode(described_class.new(country: country).png, 320, 96)
-  end
-
-  def dark?(value)
-    value < 128
   end
 
   describe 'constants' do
@@ -43,10 +19,11 @@ RSpec.describe Library::Label::FlagImage do
     end
 
     it 'has a 5x7 glyph for every letter A-Z' do
-      expect(described_class::FONT.keys).to eq(('A'..'Z').to_a)
-      expect(described_class::FONT.values.flatten.map(&:size).uniq).to eq([5])
-      expect(described_class::FONT.values.map(&:size).uniq).to eq([7])
-      expect(described_class::FONT.values.flatten.join).to match(/\A[01]+\z/)
+      letters = Library::Label::Bitmap::LETTERS
+      expect(letters.keys).to eq(('A'..'Z').to_a)
+      expect(letters.values.flatten.map(&:size).uniq).to eq([5])
+      expect(letters.values.map(&:size).uniq).to eq([7])
+      expect(letters.values.flatten.join).to match(/\A[01]+\z/)
     end
   end
 
@@ -68,34 +45,29 @@ RSpec.describe Library::Label::FlagImage do
     end
 
     it 'is 320x96 in landscape (default) orientation' do
-      image = MiniMagick::Image.read(png)
-      expect([image.width, image.height]).to eq([320, 96])
+      expect(MiniMagick::Image.read(png).dimensions).to eq([320, 96])
     end
 
     it 'is 96x320 in portrait orientation' do
       image = MiniMagick::Image.read(described_class.new(country: 'Polska', orientation: :portrait).png)
-      expect([image.width, image.height]).to eq([96, 320])
+      expect(image.dimensions).to eq([96, 320])
     end
 
     it 'contains only black and white pixels' do
       expect(landscape_pixels('Włochy').flatten.uniq.sort).to eq([0, 255])
     end
 
-    it 'renders every catalog country' do
-      Library::Catalog::COUNTRIES.each do |country|
-        png = described_class.new(country: country).png
-        expect(png.byteslice(0, 8)).to eq(png_signature)
-        expect(MiniMagick::Image.read(png).dimensions).to eq([320, 96])
-      end
+    it 'renders every catalog country as a different picture' do
+      pngs = Library::Catalog::COUNTRIES.map { |country| described_class.new(country: country).png }
+      expect(pngs).to all(satisfy { |png| png.byteslice(0, 8) == png_signature })
+      expect(pngs.uniq.size).to eq(pngs.size)
     end
 
     it 'renders different images for different countries, including Italy and France' do
-      pngs = Library::Catalog::COUNTRIES.map { |country| described_class.new(country: country).png }
-      expect(pngs.uniq.size).to eq(pngs.size)
       expect(described_class.new(country: 'Włochy').png).not_to eq(described_class.new(country: 'Francja').png)
     end
 
-    it 'is deterministic' do
+    it 'renders the same image for the same code' do
       expect(described_class.new(country: 'USA').png).to eq(described_class.new(country: 'USA').png)
     end
 
@@ -107,91 +79,58 @@ RSpec.describe Library::Label::FlagImage do
     end
   end
 
-  describe 'flag area' do
-    let(:left) { described_class::FLAG_LEFT }
-    let(:frame) { described_class::FRAME }
-
-    %w[Polska Włochy Francja USA Nepal Antarktyda].each do |country|
-      it "shows the committed asset pixels of #{country} inside a black frame" do
-        pixels = landscape_pixels(country)
-        asset = decode_file(Library::Label::Flags.asset_path(country)).each_slice(128).to_a
-
-        96.times do |y|
-          128.times do |x|
-            on_frame = x < frame || x >= 128 - frame || y < frame || y >= 96 - frame
-            expected = on_frame ? 0 : asset[y][x]
-            expect(pixels[y][left + x]).to eq(expected), "pixel #{x},#{y} differs"
-          end
-        end
-      end
+  describe 'code' do
+    it 'is drawn at scale 12 for two letters: 132 x 84 px, centred' do
+      expect(described_class.new(country: 'Polska').scale).to eq(12)
     end
 
-    it 'keeps the left margin and the gap to the code white' do
-      pixels = landscape_pixels('Polska')
-      expect(pixels.flat_map { |row| row[0...left] }.uniq).to eq([255])
-      gap = (left + 128)...described_class::CODE_LEFT
-      expect(pixels.flat_map { |row| row[gap] }.uniq).to eq([255])
-    end
-  end
-
-  describe 'code area' do
-    let(:pixels) { landscape_pixels('Polska') }
-    let(:label) { described_class.new(country: 'Polska') }
-
-    it 'contains dark pixels, large and inside the margins' do
-      area = pixels.map { |row| row[described_class::CODE_LEFT...320] }
-      dark_rows = area.each_index.select { |y| area[y].any? { |value| dark?(value) } }
-      dark_cols = (0...area.first.size).select { |x| area.any? { |row| dark?(row[x]) } }
-
-      expect(dark_rows).not_to be_empty
-      expect(dark_rows.min).to be >= described_class::CODE_VERTICAL_MARGIN
-      expect(dark_rows.max).to be < 96 - described_class::CODE_VERTICAL_MARGIN
-      expect(dark_cols.min).to be >= 0
-      expect(dark_cols.max).to be < area.first.size - described_class::CODE_MARGIN
-      expect(dark_rows.size).to be >= 60
+    it 'matches the font cells of PL exactly, with nothing else drawn (no flag, no frame)' do
+      expect(landscape_pixels('Polska')).to eq(expected_pixels('PL', 12))
     end
 
-    it 'draws the uppercase ISO code with the largest integer scale that fits, vertically centred' do
-      scale = label.scale
-      expect(scale).to eq(12)
+    it 'samples every scaled font cell of IT' do
+      pixels = landscape_pixels('Włochy')
+      left = (320 - (11 * 12)) / 2
+      top = (96 - (7 * 12)) / 2
+      expect([left, top]).to eq([94, 6])
 
-      units = (2 * 5) + 1
-      left = described_class::CODE_LEFT + ((described_class::CODE_AREA_WIDTH - (units * scale)) / 2)
-      top = described_class::CODE_VERTICAL_MARGIN + ((described_class::CODE_AREA_HEIGHT - (7 * scale)) / 2)
-      expect(top).to eq((96 - (7 * scale)) / 2)
-
-      'PL'.each_char.with_index do |char, index|
-        described_class::FONT.fetch(char).each_with_index do |row, row_index|
+      'IT'.each_char.with_index do |char, index|
+        Library::Label::Bitmap::FONT.fetch(char).each_with_index do |row, row_index|
           row.each_char.with_index do |cell, cell_index|
-            x = left + (((index * 6) + cell_index) * scale)
-            y = top + (row_index * scale)
-            expected = cell == '1'
-            scale.times do |dy|
-              scale.times do |dx|
-                expect(dark?(pixels[y + dy][x + dx])).to eq(expected)
-              end
+            x = left + (((index * 6) + cell_index) * 12)
+            y = top + (row_index * 12)
+            [[0, 0], [11, 0], [0, 11], [11, 11], [5, 6]].each do |dx, dy|
+              expect(dark?(pixels[y + dy][x + dx])).to eq(cell == '1')
             end
           end
         end
       end
     end
 
+    it 'keeps a white margin of at least 6 px on all sides' do
+      %w[Polska Włochy Francja USA Antarktyda Kirgistan].each do |country|
+        left, top, right, bottom = ink_box(landscape_pixels(country))
+        expect([left, top, 319 - right, 95 - bottom].min).to be >= 6
+      end
+    end
+
+    it 'draws the two uppercase letters of the ISO code for every catalog country' do
+      Library::Catalog::COUNTRIES.each do |country|
+        code = Library::Label::Flags.code(country)
+        expect(code).to match(/\A[A-Z]{2}\z/)
+        expect(described_class.new(country: country).scale).to eq(12)
+      end
+    end
+
     it 'differs between countries with different codes' do
-      expect(landscape_pixels('Włochy').map { |row| row[described_class::CODE_LEFT...320] })
-        .not_to eq(landscape_pixels('Francja').map { |row| row[described_class::CODE_LEFT...320] })
+      expect(landscape_pixels('Włochy')).not_to eq(landscape_pixels('Francja'))
     end
   end
 
   describe 'portrait orientation' do
     it 'is the landscape picture rotated 90 degrees clockwise' do
-      landscape = landscape_pixels('Włochy')
       portrait = decode(described_class.new(country: 'Włochy', orientation: :portrait).png, 96, 320)
-
-      320.times do |y|
-        96.times do |x|
-          expect(portrait[y][x]).to eq(landscape[95 - x][y])
-        end
-      end
+      expect(portrait).to eq(rotate_clockwise(landscape_pixels('Włochy')))
     end
   end
 

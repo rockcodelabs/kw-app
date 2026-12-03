@@ -456,8 +456,17 @@ a
   margin: 0
   font-weight: 650
 
-.library-country-field
+.library-country-picker
   margin-top: .25rem
+
+.library-other-country
+  margin-bottom: 0
+
+  summary
+    min-height: 3rem
+
+  select
+    min-height: 3rem
 
 .library-flag-card
   margin: 1rem 0
@@ -654,6 +663,9 @@ a
   grid-template-columns: 1fr
   gap: .6rem
 
+.library-chips--countries
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+
 .library-chip
   position: relative
   display: block
@@ -773,6 +785,9 @@ a
     grid-template-columns: repeat(2, minmax(0, 1fr))
 
 @media (min-width: 42rem)
+  .library-chips--countries
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
   .library-shell__main
     padding-top: 1.5rem
 

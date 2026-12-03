@@ -27,40 +27,16 @@ RSpec.describe Library::Label::Flags do
     end
   end
 
-  describe 'assets' do
-    it 'has a 128x96 1-bit PNG for every catalog country and no stray files' do
-      countries.each do |country|
-        path = described_class.asset_path(country)
-        expect(path).to be_a(Pathname)
-        expect(path).to exist, "missing asset for #{country}"
-
-        data = File.binread(path)
-        expect(data.byteslice(0, 8)).to eq("\x89PNG\r\n\x1A\n".b)
-        width, height, bit_depth, color_type = data.byteslice(16, 10).unpack('NNCC')
-        expect([width, height, bit_depth, color_type]).to eq([128, 96, 1, 0]), "bad asset #{path.basename}"
-        expect(data.bytesize).to be_between(50, 4096)
-      end
-
-      files = Dir[described_class::ASSET_DIR.join('*.png').to_s].map { |file| File.basename(file, '.png') }
-      expect(files).to match_array(described_class::CODES.values)
-    end
-
-    it 'is neither blank nor entirely black for every flag' do
-      countries.each do |country|
-        mean = MiniMagick::Image.open(described_class.asset_path(country).to_s)['%[fx:mean]'].to_f
-        expect(mean).to be_between(0.05, 0.95), "#{country} looks blank (mean #{mean})"
-      end
-    end
-  end
-
   describe '.code' do
     it 'returns the uppercase ISO code' do
       expect(described_class.code('Polska')).to eq('PL')
       expect(described_class.code('Antarktyda')).to eq('AQ')
     end
 
-    it 'returns a code for every catalog country' do
-      expect(countries.map { |country| described_class.code(country) }).to all(match(/\A[A-Z]{2}\z/))
+    it 'returns a unique two-letter uppercase code for every catalog country' do
+      codes = countries.map { |country| described_class.code(country) }
+      expect(codes).to all(match(/\A[A-Z]{2}\z/))
+      expect(codes.uniq.size).to eq(countries.size)
     end
 
     it 'returns nil for an unknown country' do
@@ -69,21 +45,19 @@ RSpec.describe Library::Label::Flags do
     end
   end
 
-  describe '.asset_path' do
-    it 'returns the committed PNG path' do
-      expect(described_class.asset_path('Włochy').basename.to_s).to eq('it.png')
-    end
-
-    it 'returns nil for an unknown country' do
-      expect(described_class.asset_path('Atlantyda')).to be_nil
-    end
-  end
-
   describe '.supported?' do
     it 'is true for catalog countries and false otherwise' do
       expect(countries.map { |country| described_class.supported?(country) }).to all(be(true))
       expect(described_class.supported?('Atlantyda')).to be(false)
+      expect(described_class.supported?('polska')).to be(false)
       expect(described_class.supported?(nil)).to be(false)
+    end
+  end
+
+  describe 'public API' do
+    it 'has no asset or path API any more' do
+      expect(described_class.constants).to match_array([:CODES])
+      expect(described_class.singleton_methods.sort).to eq(%i[code supported?])
     end
   end
 end

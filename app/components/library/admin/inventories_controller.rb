@@ -219,6 +219,7 @@ module Library
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
         @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
         @print_count = Library::ItemRecord.awaiting_print.count
+        @frequent_countries = Library::ItemRecord.frequent_countries
         result
       end
 

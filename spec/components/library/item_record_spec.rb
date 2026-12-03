@@ -211,4 +211,59 @@ RSpec.describe Library::ItemRecord, type: :model do
       expect(described_class.next_number).to eq(1135)
     end
   end
+
+  describe '.frequent_countries' do
+    let(:defaults) { %w[Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania Słowenia] }
+
+    it 'returns the default countries for an empty library' do
+      expect(described_class.frequent_countries).to eq(defaults)
+    end
+
+    it 'puts the most used countries first and pads with the defaults in their order' do
+      create(:library_item, countries: %w[Nepal Peru])
+      create(:library_item, countries: %w[Nepal Austria])
+      create(:library_item, countries: %w[Nepal Peru Polska])
+
+      expect(described_class.frequent_countries)
+        .to eq(%w[Nepal Peru Polska Austria Słowacja Czechy Niemcy Szwajcaria Włochy Francja])
+    end
+
+    it 'breaks ties in catalog order' do
+      create(:library_item, countries: %w[Peru Nepal])
+      create(:library_item, countries: %w[Meksyk Kenia])
+
+      expect(described_class.frequent_countries.first(4)).to eq(%w[Kenia Nepal Peru Meksyk])
+    end
+
+    it 'counts books, not repeated entries' do
+      create(:library_item).update_columns(countries: %w[Peru Peru Peru])
+      create(:library_item, countries: %w[Nepal])
+      create(:library_item, countries: %w[Nepal])
+
+      expect(described_class.frequent_countries.first(2)).to eq(%w[Nepal Peru])
+    end
+
+    it 'skips duplicates and names outside the catalog' do
+      create(:library_item).update_columns(countries: %w[Atlantyda Polska])
+      create(:library_item).update_columns(countries: %w[Atlantyda])
+      create(:library_item).update_columns(countries: %w[Atlantyda])
+
+      result = described_class.frequent_countries
+
+      expect(result).not_to include('Atlantyda')
+      expect(result).to eq(defaults)
+      expect(result.uniq).to eq(result)
+    end
+
+    it 'always returns exactly the limit' do
+      create(:library_item, countries: %w[Nepal Peru Kenia])
+
+      expect(described_class.frequent_countries.size).to eq(10)
+      expect(described_class.frequent_countries(3)).to eq(%w[Kenia Nepal Peru])
+      expect(described_class.frequent_countries(1)).to eq(%w[Kenia])
+      expect(described_class.frequent_countries(12).size).to eq(12)
+      expect(described_class.frequent_countries(12).uniq.size).to eq(12)
+      expect(described_class.frequent_countries(12) - Library::Catalog::COUNTRIES).to be_empty
+    end
+  end
 end

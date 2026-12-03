@@ -1,0 +1,23 @@
+/ Country buttons: checkboxes named country[] for the most used countries, the rest behind "Inny kraj".
+/ Countries the book already has are only listed. Pass form_id to attach the inputs to a form elsewhere
+/ in the page (sticky check bar). frequent_countries comes from the controller (no queries in views).
+- form_id = local_assigns[:form_id]
+- owned = item.countries
+- chip_countries = local_assigns.fetch(:frequent_countries) - owned
+- other_countries = Library::Catalog::COUNTRIES - owned - chip_countries
+
+- if owned.any?
+  p.library-country-list= "Kraj: #{owned.join(', ')}"
+fieldset.library-fieldset.library-country-picker
+  legend.library-fieldset__legend= owned.any? ? 'Dodaj kraj' : 'Kraj do flagi'
+  .library-chips.library-chips--countries
+    - chip_countries.each_with_index do |country, index|
+      label.library-chip
+        = check_box_tag 'country[]', country, false, id: "#{id_prefix}-country-#{index}", form: form_id
+        span.library-chip__text= country
+  - if other_countries.any?
+    details.library-details.library-other-country
+      summary Inny kraj
+      .library-field
+        label for="#{id_prefix}-country" Wybierz z listy
+        = select_tag 'country[]', options_for_select(other_countries), include_blank: 'Wybierz kraj', id: "#{id_prefix}-country", form: form_id

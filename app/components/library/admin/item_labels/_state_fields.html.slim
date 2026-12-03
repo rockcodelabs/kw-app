@@ -1,8 +1,8 @@
 / Label state inputs. Pass form_id to attach them to a form elsewhere in the page (sticky check bar).
-/ country_select: false hides the country <select> (the label page has its own form for a book without a country).
+/ country_select: false hides the country picker (the label page has its own form for a book without a country).
+/ frequent_countries: the names for the country buttons, set by the controller (views do not query the database).
 - form_id = local_assigns[:form_id]
 - selected = item.label_needed? ? 'needed' : 'present'
-- countries = item.countries
 - show_country_select = local_assigns.fetch(:country_select, true)
 
 fieldset.library-fieldset
@@ -18,9 +18,7 @@ fieldset.library-fieldset
   label.library-checkbox
     = check_box_tag 'flag_needed', '1', item.flag_needed?, id: "#{id_prefix}-flag-needed", form: form_id
     span Dodatkowo: flaga kraju do wydruku
-  - if countries.any?
-    p.library-country-list= "Kraj: #{countries.join(', ')}"
-  - if show_country_select
-    .library-field.library-country-field
-      label for="#{id_prefix}-country" = countries.any? ? 'Dodaj kraj' : 'Kraj do flagi'
-      = select_tag 'country', options_for_select(Library::Catalog::COUNTRIES), include_blank: 'Wybierz kraj', id: "#{id_prefix}-country", form: form_id
+  small.library-muted Na fladze drukuje się kod kraju, np. PL.
+
+- if show_country_select
+  = render 'library/admin/item_labels/country_picker', item: item, id_prefix: id_prefix, form_id: form_id, frequent_countries: local_assigns.fetch(:frequent_countries)

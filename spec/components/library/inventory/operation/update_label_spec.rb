@@ -79,6 +79,58 @@ RSpec.describe Library::Inventory::Operation::UpdateLabel do
     expect(item.reload.countries).to eq(%w[Polska Słowacja])
   end
 
+  it 'adds several countries given as an Array, ignoring blanks and duplicates' do
+    item.update_columns(countries: ['Polska'])
+
+    expect(operation.call(item: item, country: ['', 'Słowacja', 'Czechy', 'Słowacja', 'Polska'])).to be_success
+
+    expect(item.reload.countries).to eq(%w[Polska Słowacja Czechy])
+  end
+
+  it 'treats a blank country or an Array of blanks as nothing chosen' do
+    expect(operation.call(item: item, country: [''], label_status: 'needed')).to be_success
+    expect(operation.call(item: item, country: '')).to be_success
+    expect(item.reload.countries).to eq([])
+  end
+
+  it 'rejects an Array with one unknown country without writing anything' do
+    item.update_columns(countries: ['Polska'])
+
+    result = operation.call(item: item, country: %w[Słowacja Atlantyda], label_status: 'needed', flag_needed: '1')
+
+    expect(result.failure).to eq(:invalid_country)
+    item.reload
+    expect(item.countries).to eq(['Polska'])
+    expect(item).to be_label_unknown
+    expect(item.flag_needed).to be(false)
+  end
+
+  describe 'require_country' do
+    it 'fails when a flag is requested and the book still has no country' do
+      result = operation.call(item: item, flag_needed: '1', country: [''], require_country: true)
+
+      expect(result.failure).to eq(:country_required)
+      expect(item.reload.flag_needed).to be(false)
+    end
+
+    it 'passes with a country chosen now or already on the book' do
+      expect(operation.call(item: item, flag_needed: '1', country: %w[Nepal], require_country: true)).to be_success
+      expect(item.reload.countries).to eq(%w[Nepal])
+      expect(operation.call(item: item, flag_needed: '1', require_country: true)).to be_success
+    end
+
+    it 'does not apply when the flag is not being requested' do
+      expect(operation.call(item: item, label_status: 'present', require_country: true)).to be_success
+      expect(operation.call(item: item, flag_needed: '0', require_country: true)).to be_success
+      expect(operation.call(item: item, printed: 'flag', flag_needed: '1', require_country: true)).to be_success
+    end
+
+    it 'is off by default' do
+      expect(operation.call(item: item, flag_needed: '1')).to be_success
+      expect(item.reload.flag_needed).to be(true)
+    end
+  end
+
   it 'rejects a country outside the catalog without writing anything' do
     expect(operation.call(item: item, country: 'Atlantyda', flag_needed: '1').failure).to eq(:invalid_country)
     expect(item.reload.countries).to eq([])

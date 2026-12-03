@@ -268,6 +268,11 @@ a
     background: $accent-dark
     border-color: $accent-dark
 
+.library-button:disabled,
+.library-button[aria-disabled="true"]
+  opacity: .6
+  cursor: not-allowed
+
 .library-button--secondary
   color: $accent-dark
   background: #fff
@@ -314,32 +319,261 @@ a
   padding-left: 1.25rem
 
 .library-round-header
-  display: grid
-  gap: 1rem
-  margin-bottom: 1rem
-
-.library-round-header__top
   display: flex
-  flex-wrap: wrap
-  align-items: flex-start
-  justify-content: space-between
-  gap: .75rem
+  align-items: center
+  gap: .6rem
 
   h1
+    flex: 1 1 auto
+    min-width: 0
     margin: 0
-    font-size: clamp(1.45rem, 5vw, 2rem)
+    font-size: 1.15rem
+    line-height: 1.25
+    overflow-wrap: anywhere
 
-.library-progress
+  .library-badge
+    flex: 0 0 auto
+
+  .library-button
+    flex: 0 0 auto
+    min-height: 2.75rem
+    padding: .4rem .85rem
+
+.library-search-row
+  display: flex
+  align-items: stretch
+  gap: .6rem
+
+  .library-field
+    flex: 1 1 auto
+    min-width: 0
+
+  .library-button
+    flex: 0 0 auto
+
+.library-visually-hidden
+  position: absolute
+  width: 1px
+  height: 1px
+  margin: -1px
+  padding: 0
+  overflow: hidden
+  clip: rect(0, 0, 0, 0)
+  white-space: nowrap
+  border: 0
+
+.library-button--primary-large
+  min-height: 4rem
+  font-size: 1.35rem
+
+.library-book-card__details
+  margin: 0
+
+.library-photo-tiles
   display: grid
-  grid-template-columns: 1fr auto
-  gap: .35rem .75rem
-  align-items: center
+  grid-template-columns: 1fr
+  gap: .6rem
+  margin-bottom: .75rem
 
-  progress
-    grid-column: 1 / -1
-    width: 100%
-    height: .8rem
-    accent-color: $success
+.library-photo-tile
+  min-width: 0
+
+.library-photo-tile__title
+  margin: 0 0 .35rem
+  font-size: 1rem
+
+.library-photo-tile__form
+  display: grid
+  gap: .5rem
+
+.library-photo-tile__label
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: .35rem
+  min-height: 8rem
+  padding: .6rem
+  color: $accent-dark
+  background: #f7faf8
+  border: 2px dashed #7fa99d
+  border-radius: .7rem
+  font-weight: 750
+  text-align: center
+  cursor: pointer
+
+.library-photo-tile__label--filled
+  padding: .4rem
+  border-style: solid
+
+.library-photo-tile__icon
+  font-size: 2.5rem
+  line-height: 1
+
+.library-photo-tile__image
+  display: block
+  width: 100%
+  max-height: 8rem
+  object-fit: contain
+
+.library-photo-tile__action
+  font-size: .95rem
+
+.library-photo-tile__status
+  color: $muted
+
+  &:empty
+    display: none
+
+.library-photo-tile--add .library-photo-tile__label
+  min-height: 6rem
+
+.library-more-photos
+  margin: .75rem 0
+
+.library-extra-scans
+  display: flex
+  flex-wrap: wrap
+  gap: .6rem
+  margin: 0 0 .75rem
+  padding: 0
+  list-style: none
+
+.library-extra-scan
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: .2rem
+  width: 5.5rem
+
+.library-extra-scan__image
+  display: block
+  width: 5.5rem
+  height: 5.5rem
+  object-fit: cover
+  background: #fff
+  border: 1px solid $border
+  border-radius: .45rem
+
+.library-extra-scan__kind
+  color: $muted
+  font-size: .85rem
+  text-align: center
+
+.library-country-picker
+  margin-top: .25rem
+
+.library-other-country
+  margin-bottom: 0
+
+  summary
+    min-height: 3rem
+
+  select
+    min-height: 3rem
+
+.library-book-screen__ai
+  gap: .4rem
+  margin-top: .75rem
+
+.library-sticky-bar
+  position: sticky
+  bottom: 0
+  z-index: 10
+  display: flex
+  align-items: stretch
+  gap: .6rem
+  margin-top: 1rem
+  padding: .75rem
+  padding-bottom: calc(.75rem + env(safe-area-inset-bottom))
+  background: $surface
+  border: 1px solid $border
+  border-radius: .85rem .85rem 0 0
+  box-shadow: 0 -4px 14px rgba(18, 46, 38, .14)
+
+.library-sticky-bar__other
+  flex: 0 0 auto
+  min-height: 4rem
+
+.library-sticky-bar__form
+  flex: 1 1 auto
+  min-width: 0
+
+.library-details
+  margin: 0 0 1rem
+  padding: 0 1rem
+  background: $surface
+  border: 1px solid $border
+  border-radius: .85rem
+
+  summary
+    display: flex
+    min-height: 2.75rem
+    align-items: center
+    padding: .5rem 0
+    color: $accent-dark
+    font-weight: 750
+    cursor: pointer
+
+  &[open]
+    padding-bottom: 1rem
+
+  &[open] summary
+    margin-bottom: .5rem
+
+.library-details--danger
+  border-color: #d9a0a0
+
+  summary
+    color: $danger
+
+// Working screen (lookup / book): tighter spacing, and a +/- marker on every collapsible block (a flex summary
+// loses the browser's own triangle). The summary stays at least 2.75rem (44px) tall as a tap target.
+.library-working
+  .library-card
+    margin-bottom: .75rem
+    padding: .85rem
+
+  .library-card__title
+    margin-bottom: .35rem
+    font-size: 1.15rem
+
+  .library-card__meta
+    margin: .5rem 0
+
+  .library-card--success,
+  .library-round-header
+    padding: .5rem .85rem
+
+  .library-callout
+    margin-bottom: .75rem
+
+  .library-details
+    margin-bottom: .75rem
+
+    summary
+      min-height: 2.75rem
+
+      &::after
+        content: "+"
+        margin-left: auto
+        padding-left: .75rem
+        font-size: 1.4rem
+        line-height: 1
+
+    &[open] > summary::after
+      content: "\2212"
+
+.library-title-result
+  display: flex
+  align-items: center
+  gap: .75rem
+  min-height: 3.5rem
+
+.library-title-result__number
+  flex: 0 0 auto
+  color: $accent-dark
+  font-weight: 800
 
 .library-stats
   display: grid
@@ -418,7 +652,88 @@ a
 .library-muted
   color: $muted
 
+.library-printer-status
+  min-height: 3rem
+  margin: 0 0 .75rem
+  font-weight: 700
+
+.library-labels .library-printer-status
+  min-height: 1.5rem
+  margin-bottom: .5rem
+
+.library-print-settings
+  margin-bottom: .75rem
+
+.library-label-blocks
+  display: grid
+  grid-template-columns: 1fr
+  gap: .75rem
+  margin-bottom: 1rem
+
+.library-label-block
+  display: grid
+  align-content: start
+  gap: .6rem
+  min-width: 0
+  padding: .85rem
+  border: 1px solid $border
+  border-radius: .7rem
+
+  .library-button--primary-large
+    font-size: 1.15rem
+
+.library-label-block__value
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: .4rem
+  min-height: 3rem
+  margin: 0
+  font-size: 2rem
+  font-weight: 800
+  line-height: 1.1
+
+.library-country-badge-form
+  margin: 0
+
+.library-badge--button
+  min-height: 2.75rem
+  padding: .3rem .9rem
+  border: 1px solid #7fa99d
+  font-size: 1.15rem
+  cursor: pointer
+
+.library-country-chips
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: .6rem
+
+.library-printer-flip
+  display: flex
+  align-items: center
+  gap: .6rem
+  min-height: 2.75rem
+  margin: 0 0 .75rem
+  cursor: pointer
+
+  input
+    flex: 0 0 auto
+    width: 1.5rem
+    height: 1.5rem
+    margin: 0
+
+@media (min-width: 23rem)
+  .library-label-blocks
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+@media (min-width: 24rem)
+  .library-photo-tiles
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
 @media (min-width: 42rem)
+  .library-country-chips
+    grid-template-columns: repeat(3, minmax(0, 1fr))
+
   .library-shell__main
     padding-top: 1.5rem
 

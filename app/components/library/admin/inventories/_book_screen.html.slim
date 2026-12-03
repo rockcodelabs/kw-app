@@ -1,0 +1,44 @@
+- scans = item.scans.to_a
+- limit = Library::ScanRecord::MAX_PER_ITEM
+- kind_labels = { 'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne' }
+- tile_scan_ids = %w[cover contents].filter_map { |kind| scans.find { |entry| entry.kind == kind }&.id }
+- extra_scans = scans.reject { |entry| tile_scan_ids.include?(entry.id) }
+
+.library-book-screen
+  = render 'library/admin/inventories/item_card', item: item, inventory: inventory
+
+  = render 'library/admin/item_labels/section', item: item, inventory: inventory, frequent_countries: @frequent_countries
+
+  section.library-card aria-labelledby="book-photos-heading"
+    h2#book-photos-heading.library-visually-hidden Zdjęcia
+    .library-photo-tiles
+      = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'cover', label: 'Okładka'
+      = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'contents', label: 'Spis treści'
+
+    details.library-details.library-more-photos open=extra_scans.any?
+      summary
+        | Więcej
+        span.library-visually-hidden= ' zdjęć (opcjonalnie)'
+      - if extra_scans.any?
+        ul.library-extra-scans
+          - extra_scans.each do |scan|
+            li.library-extra-scan
+              = image_tag scan.image.url(:thumb), alt: "#{kind_labels.fetch(scan.kind)} - dodatkowe zdjęcie", class: 'library-extra-scan__image'
+              span.library-extra-scan__kind= kind_labels.fetch(scan.kind)
+
+      - if scans.size < limit
+        .library-photo-tiles
+          = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'map', label: 'Mapa', mode: :add
+          = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'other', label: 'Inne', mode: :add
+      - else
+        p.library-callout.library-callout--warning role="status" Limit #{limit} zdjęć osiągnięty
+
+    .library-actions
+      = link_to "Wszystkie zdjęcia (#{scans.size}/#{limit})", admin_inventory_item_scans_path(inventory, item.id), class: 'library-button library-button--secondary'
+
+    - if scans.any?
+      = form_with url: suggest_admin_inventory_item_scans_path(inventory, item.id), method: :post, local: true, class: 'library-form library-book-screen__ai', data: { turbo: false } do
+        - scans.each do |scan|
+          = hidden_field_tag 'scan_ids[]', scan.id, id: "book-ai-scan-#{scan.id}"
+        = submit_tag 'Uzupełnij dane z AI', class: 'library-button library-button--secondary library-button--block'
+        small.library-muted Wysyła zdjęcia do OpenAI.

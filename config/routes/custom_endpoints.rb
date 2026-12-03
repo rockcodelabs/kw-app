@@ -84,6 +84,7 @@ scope module: 'library' do
       end
 
       resources :items, only: [] do
+        resource :label, only: %i[show update], controller: :item_labels
         resources :scans, only: %i[create update destroy], controller: :inventory_scans do
           get :show, on: :collection, path: '', as: ''
           post :suggest, on: :collection

@@ -32,7 +32,6 @@ module Library
           Success(inventory)
         end
 
-
         def persist_check(inventory, item, note)
           check = Library::InventoryCheckRecord.find_or_initialize_by(inventory: inventory, item: item)
           check.note = note if note.present?

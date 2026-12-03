@@ -1,11 +1,10 @@
-section.library-card aria-labelledby="lookup-heading"
-  h2#lookup-heading.library-card__title Znajdź książkę
-  p.library-muted Wpisz numer z etykiety. Samo wyszukanie nie oznacza książki jako znalezionej.
+- autofocus = local_assigns.fetch(:autofocus, true)
 
-  = form_with url: lookup_admin_inventory_path(inventory), method: :get, local: true, class: 'library-form' do
+section.library-card.library-lookup aria-labelledby="lookup-heading"
+  h2#lookup-heading.library-visually-hidden Znajdź książkę
+
+  = form_with url: lookup_admin_inventory_path(inventory), method: :get, local: true, class: 'library-search-row' do
     .library-field.library-field--lookup
-      = label_tag :number, 'Numer biblioteczny'
-      = number_field_tag :number, lookup_number, min: 1, required: true, autofocus: true, autocomplete: 'off', inputmode: 'numeric', enterkeyhint: 'search', placeholder: 'np. 302'
-
-    .library-actions
-      = submit_tag 'Szukaj', class: 'library-button library-button--block'
+      = label_tag :number, 'Numer biblioteczny', class: 'library-visually-hidden'
+      = number_field_tag :number, lookup_number, min: 1, required: true, autofocus: autofocus, autocomplete: 'off', inputmode: 'numeric', enterkeyhint: 'search', placeholder: 'Numer'
+    = submit_tag 'Szukaj', class: 'library-button'

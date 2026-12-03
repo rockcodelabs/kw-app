@@ -1,7 +1,6 @@
 section.library-card aria-labelledby="new-item-heading"
   p.library-card__eyebrow= "Nowy numer: #{next_number}"
   h2#new-item-heading.library-card__title Dodaj nową książkę
-  p.library-muted Numer zostanie przydzielony automatycznie po zapisaniu.
 
   = form_with model: item, scope: :item, url: create_item_admin_inventory_checks_path(inventory), method: :post, local: true, class: 'library-form library-form--two-columns' do |form|
     - if item.errors.any?

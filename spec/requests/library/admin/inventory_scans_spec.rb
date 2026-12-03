@@ -108,6 +108,10 @@ RSpec.describe 'Library inventory scans administration', type: :request do
       expect(form.at_css('input[name="_method"]')['value']).to eq('patch')
       expect(form.at_css('input[name="item[title]"]')['value']).to eq('Sugerowany tytuł')
       expect(form.at_css('input[name="item[year]"]')['value']).to eq('1998')
+      back = Nokogiri::HTML(response.body).at_xpath('//a[normalize-space()="Wróć do książki"]')
+      expect(back['href']).to eq(
+        lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id)
+      )
     end
 
     it 'returns 422 on timeout without writing and leaves a manual editing form' do
@@ -227,6 +231,42 @@ RSpec.describe 'Library inventory scans administration', type: :request do
 
       expect(response).to have_http_status(:unprocessable_entity)
     end
+
+    context 'when returning to the book screen' do
+      let(:book_path) { lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id) }
+
+      it 'stores the scan and redirects with 303 to the lookup' do
+        expect do
+          post scans_path, params: { return_to: 'book', scan: { kind: 'contents', image: image } }
+        end.to change { item.scans.count }.by(1)
+
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(book_path)
+        expect(item.scans.sole.kind).to eq('contents')
+      end
+
+      it 'redirects back with a flash alert for an invalid kind instead of rendering' do
+        expect do
+          post scans_path, params: { return_to: 'book', scan: { kind: 'invalid', image: image } }
+        end.not_to change(Library::ScanRecord, :count)
+
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(book_path)
+        expect(flash[:alert]).to be_present
+      end
+
+      it 'redirects back with a flash alert for a second cover' do
+        create(:library_scan, :cover, item: item)
+
+        expect do
+          post scans_path, params: { return_to: 'book', scan: { kind: 'cover', image: image } }
+        end.not_to change { item.scans.count }
+
+        expect(response).to have_http_status(:see_other)
+        expect(response).to redirect_to(book_path)
+        expect(flash[:alert]).to be_present
+      end
+    end
   end
 
   describe 'scan mutations' do
@@ -248,6 +288,33 @@ RSpec.describe 'Library inventory scans administration', type: :request do
       expect(item.scans).to contain_exactly(scan)
       expect(scan.kind).to eq('cover')
       expect(scan.position).to eq(1)
+    end
+
+    it 'replaces the image and redirects with 303 to the lookup when returning to the book screen' do
+      replacement = Rack::Test::UploadedFile.new(
+        StringIO.new(File.binread(image.path)), 'image/jpeg', original_filename: 'replacement.jpg'
+      )
+
+      expect do
+        patch scan_path, params: { return_to: 'book', scan: { image: replacement } }
+      end.to change { scan.reload.image.identifier }.from('library_scan.jpg').to('replacement.jpg')
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(
+        lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id)
+      )
+    end
+
+    it 'redirects back with a flash alert for a failed replacement when returning to the book screen' do
+      expect do
+        patch scan_path, params: { return_to: 'book', scan: {} }
+      end.not_to change { scan.reload.attributes }
+
+      expect(response).to have_http_status(:see_other)
+      expect(response).to redirect_to(
+        lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id)
+      )
+      expect(flash[:alert]).to be_present
     end
 
     it 'deletes the scan and redirects with 303' do

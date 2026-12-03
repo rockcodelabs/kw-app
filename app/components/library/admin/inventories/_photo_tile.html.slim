@@ -1,0 +1,31 @@
+/ mode :slot - the tile for one kind: finds the first scan of that kind and replaces it (POST when empty).
+/ mode :add  - always creates a new scan of that kind (used for the optional extra photos).
+- add_mode = local_assigns.fetch(:mode, :slot).to_sym == :add
+- scan = add_mode ? nil : scans.find { |entry| entry.kind == kind }
+- input_id = add_mode ? "scan-add-#{kind}" : "scan-tile-#{kind}"
+- url = scan ? admin_inventory_item_scan_path(inventory, item.id, scan.id) : admin_inventory_item_scans_path(inventory, item.id)
+- limit = Library::ScanRecord::MAX_PER_ITEM
+- tile_class = add_mode ? 'library-photo-tile library-photo-tile--add' : 'library-photo-tile'
+
+section aria-labelledby="#{input_id}-heading" class=tile_class
+  h3.library-photo-tile__title id="#{input_id}-heading"= label
+  - if !scan && scans.size >= limit
+    p.library-muted= "Limit #{limit} zdjęć osiągnięty"
+  - else
+    = form_with scope: :scan, url: url, method: scan ? :patch : :post, local: true, multipart: true, class: 'library-photo-tile__form', data: { scan_upload: true, scan_autosubmit: true } do |form|
+      = hidden_field_tag :return_to, 'book', id: "#{input_id}-return-to"
+      - unless scan
+        = form.hidden_field :kind, value: kind, id: "#{input_id}-kind"
+      .library-camera-picker.library-photo-tile__picker
+        = form.label :image, for: input_id, class: scan ? 'library-photo-tile__label library-photo-tile__label--filled' : 'library-photo-tile__label'
+          - if scan
+            = image_tag scan.image.url(:thumb), alt: "#{label} - aktualne zdjęcie", class: 'library-photo-tile__image'
+            span.library-photo-tile__action Zmień
+          - else
+            span.library-photo-tile__icon aria-hidden="true" 📷
+            span.library-photo-tile__action Dodaj
+          span.library-visually-hidden= " - #{label}"
+        = form.file_field :image, id: input_id, accept: 'image/*', capture: 'environment', required: true
+      small.library-photo-tile__status role="status" data-scan-status="true"
+      noscript
+        = form.submit 'Zapisz zdjęcie', class: 'library-button library-button--secondary library-button--block', id: "#{input_id}-submit"

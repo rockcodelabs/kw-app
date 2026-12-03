@@ -65,8 +65,8 @@ module Library
       def render_created_item(item)
         respond_to do |format|
           format.html do
-            redirect_to admin_inventory_path(@inventory, checked_item_id: item.id),
-                        notice: 'Dodano i oznaczono nowy egzemplarz', status: :see_other
+            redirect_to lookup_admin_inventory_path(@inventory, number: item.item_id, selected_item_id: item.id),
+                        notice: 'Dodano i oznaczono nową książkę', status: :see_other
           end
           format.json { render json: { item: item_json(item) }, status: :created }
         end
@@ -137,6 +137,7 @@ module Library
         @show_new_item_form = true
         @next_number = Library::ItemRecord.next_number
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
+        @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
         render template: 'library/admin/inventories/show', status: :unprocessable_entity
       end
 
@@ -163,7 +164,6 @@ module Library
           inventory_closed: 'Inwentaryzacja jest już zamknięta'
         }.fetch(code, 'Nie udało się oznaczyć egzemplarza')
       end
-
 
       def item_json(item)
         item.slice(

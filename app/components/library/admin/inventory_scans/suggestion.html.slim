@@ -2,7 +2,7 @@
 - doc_types = [['Książka', 'book'], ['Przewodnik', 'guide'], ['Czasopismo', 'magazine']]
 - fields = { title: 'Tytuł polski', original_title: 'Tytuł oryginalny', publisher: 'Wydawnictwo', edition_info: 'Informacja o wydaniu', doc_type: 'Rodzaj', region: 'Region', year: 'Rok wydania', description: 'Opis' }
 - choice_fields = { disciplines: ['Dyscypliny', Library::Catalog::DISCIPLINES], countries: ['Kraje', Library::Catalog::COUNTRIES], tag_ids: ['Tagi', @tags.map { |tag| [tag.name, tag.id] }] }
-- scan_path = admin_inventory_item_scans_path(@inventory, @item.id)
+
 
 header.library-page-header
   h1 Propozycja danych katalogowych
@@ -52,7 +52,7 @@ section.library-card aria-labelledby="suggestion-edit-heading"
 
     .library-actions
       = form.submit 'Zapisz dane katalogowe', class: 'library-button'
-      = link_to 'Wróć do zdjęć egzemplarza', scan_path, class: 'library-button library-button--secondary'
+      = link_to 'Wróć do książki', lookup_admin_inventory_path(@inventory, number: @item.item_id, selected_item_id: @item.id), class: 'library-button library-button--secondary'
 
 - if @suggestion[:authors].present? || @suggestion[:notes].present?
   section.library-card aria-labelledby="suggestion-reference-heading"

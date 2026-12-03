@@ -22,7 +22,7 @@ header.library-page-header
   section.library-card aria-labelledby="scan-suggestion-heading"
     h2#scan-suggestion-heading.library-card__title Zaproponuj dane katalogowe
     p#scan-suggestion-disclosure.library-muted Wybrane zdjęcia zostaną wysłane do OpenAI w celu przygotowania propozycji. Dane katalogowe nie zmienią się bez zatwierdzenia.
-    = form_with url: suggest_admin_inventory_item_scans_path(@inventory, @item.id), method: :post, local: true, class: 'library-form', data: { scan_suggestion: true } do
+    = form_with url: suggest_admin_inventory_item_scans_path(@inventory, @item.id), method: :post, local: true, class: 'library-form', data: { scan_suggestion: true, turbo: false } do
       fieldset.library-field aria-describedby="scan-suggestion-disclosure"
         legend Wybierz zdjęcia do wysłania
         - @scans.each_with_index do |scan, index|
@@ -66,5 +66,3 @@ header.library-page-header
             = form.file_field :image, id: 'new-scan-image', accept: 'image/*', capture: 'environment', required: true, aria: { describedby: 'new-scan-filename' }
           small#new-scan-filename aria-live="polite" Wybrane zdjęcie zapiszesz przyciskiem poniżej.
         = form.submit 'Zapisz zdjęcie', class: 'library-button library-button--secondary'
-
-= javascript_include_tag 'library_inventory_scans', defer: true

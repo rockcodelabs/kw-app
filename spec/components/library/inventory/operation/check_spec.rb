@@ -8,6 +8,15 @@ RSpec.describe Library::Inventory::Operation::Check do
   let(:inventory) { create(:library_inventory) }
 
   describe '#call' do
+    it 'does not touch the countries or any other item data' do
+      item = create(:library_item, item_id: 123, countries: ['Polska'])
+      before = item.attributes
+
+      expect(operation.call(inventory: inventory, number: 123)).to be_success
+
+      expect(item.reload.attributes).to eq(before)
+    end
+
     it 'records an item found by its physical number' do
       item = create(:library_item, item_id: 123)
 

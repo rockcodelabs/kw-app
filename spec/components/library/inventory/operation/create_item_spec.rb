@@ -9,17 +9,6 @@ RSpec.describe Library::Inventory::Operation::CreateItem do
   let(:attributes) { { title: 'Nowa książka', doc_type: :book, publisher: 'Explo' } }
 
   describe '#call' do
-    it 'marks a new book as needing a label and ignores submitted label fields' do
-      item = operation.call(
-        inventory: inventory,
-        attributes: attributes.merge(label_status: 'present', flag_needed: true, label_printed_at: Time.current)
-      ).success
-
-      expect(item.reload).to be_label_needed
-      expect(item.flag_needed).to be(false)
-      expect(item.label_printed_at).to be_nil
-    end
-
     it 'assigns the next physical number and records a check' do
       create(:library_item, item_id: 44)
 

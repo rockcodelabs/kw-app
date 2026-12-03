@@ -1,7 +1,6 @@
-- form_id = local_assigns.fetch(:form_id, 'book-check-form')
 .library-sticky-bar
   = link_to 'Inna książka', admin_inventory_path(inventory), class: 'library-button library-button--secondary library-sticky-bar__other'
-  = form_with url: admin_inventory_checks_path(inventory), method: :post, local: true, id: form_id, class: 'library-sticky-bar__form' do
+  = form_with url: admin_inventory_checks_path(inventory), method: :post, local: true, class: 'library-sticky-bar__form' do
     = hidden_field_tag :number, item.item_id, id: nil
     = hidden_field_tag :selected_item_id, item.id, id: nil
     button.library-button.library-button--primary-large.library-button--block type="submit"

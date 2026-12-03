@@ -144,7 +144,7 @@ function makeSimClass(L) {
           return reply(0x00, [1]); // not supported (the library tolerates it for optional info)
         case 0x23: return ok(0x33); // SetLabelType
         case 0x21: return ok(0x31); // SetDensity
-        case 0x01: return ok(0x02); // PrintStart
+        case 0x01: this.pagesEnded = 0; return ok(0x02); // PrintStart (a real printer counts pages per print task)
         case 0x13: // SetPageSize
           this.pageSizes++;
           if (this.opts.failOnPage === this.pageSizes) { return reply(0xdb, [1]); } // PrintError: cover open
@@ -785,6 +785,15 @@ class FakeEl {
   click() { return this.dispatch('click'); }
 }
 
+// The document: events bubble up to it (delegation), and `swap` replaces the current <html> tree like a Turbo body swap.
+class FakeDoc extends FakeEl {
+  constructor() { super('#document'); this.readyState = 'complete'; this.current = null; }
+  swap(html) { html.parent = this; this.current = html; }
+  querySelectorAll(sel) { return this.current ? this.current.querySelectorAll(sel) : []; }
+  querySelector(sel) { return sel === 'meta[name="csrf-token"]' ? { getAttribute: () => 'tok123' } : null; }
+  fire(type) { return this.dispatch(type); }
+}
+
 async function waitFor(condition, label, timeoutMs = 8000) {
   const start = Date.now();
   while (!condition()) {
@@ -795,9 +804,11 @@ async function waitFor(condition, label, timeoutMs = 8000) {
 
 describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
   let page;
+  let doc;
   let nav;
   let storage;
   let fetchCalls;
+  let globals;
 
   function buildPage() {
     const html = new FakeEl('html');
@@ -815,8 +826,20 @@ describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
     return { html, container, status, unsupported, flip, single, all, inner };
   }
 
+  // Simulates what a Turbo visit does: the whole <body> is replaced by a freshly rendered one, then turbo:render fires.
+  function turboSwap() {
+    page = buildPage();
+    doc.swap(page.html);
+    doc.fire('turbo:render');
+    doc.fire('turbo:load');
+    return page;
+  }
+
   function installDom(options = {}) {
     page = buildPage();
+    doc = new FakeDoc();
+    doc.swap(page.html);
+    if (options.readyState) { doc.readyState = options.readyState; }
     storage = Object.assign({}, options.storage || {});
     fetchCalls = [];
 
@@ -836,19 +859,14 @@ describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
     };
 
     const imageData = makeImageData(W, H, patternBlack);
-    const globals = {
+    globals = {
       niimbluelib: fakeLib,
       navigator: nav,
       window: {
         location: { href: 'https://panel.test/library/books/1', origin: 'https://panel.test' },
         localStorage: { getItem: (k) => (k in storage ? storage[k] : null), setItem: (k, v) => { storage[k] = String(v); } }
       },
-      document: {
-        readyState: 'complete',
-        querySelector: (sel) => (sel === 'meta[name="csrf-token"]' ? { getAttribute: () => 'tok123' } : null),
-        querySelectorAll: (sel) => page.html.querySelectorAll(sel),
-        addEventListener() {}
-      },
+      document: doc,
       fetch: async (url, init) => {
         if (init && init.method === 'PATCH') {
           fetchCalls.push({ url, init });
@@ -872,11 +890,11 @@ describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
   });
 
   it('prints a single job on click: disables buttons while running, shows Polish status, marks and navigates, re-enables', async () => {
-    const globals = installDom();
+    installDom();
     assert.equal(page.unsupported.hasAttribute('hidden'), true, 'hint stays hidden when supported');
     assert.equal(page.single.disabled, false);
 
-    const event = page.inner.click(); // click on a child of the button bubbles to the container
+    const event = page.inner.click(); // click on a child of the button bubbles up to the document (delegation)
     assert.equal(event.prevented, true);
     assert.equal(page.single.disabled, true);
     assert.equal(page.all.disabled, true);
@@ -888,6 +906,16 @@ describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
     assert.equal(fetchCalls[0].init.headers['X-CSRF-Token'], 'tok123');
     assert.deepEqual(nav.picks, [{ acceptAllDevices: true, optionalServices: ['e7810a71-73ae-499d-8c15-faa9aef0c3f2'] }]);
     await waitFor(() => !page.single.disabled && !page.all.disabled, 'buttons re-enabled');
+  });
+
+  it('prints jobs without a mark (mark: null) and does not navigate', async () => {
+    installDom();
+    page.single.setAttribute('data-job', JSON.stringify(labelJob(7, null)));
+    page.single.click();
+    await waitFor(() => page.status.getAttribute('data-state') === 'done', 'done status');
+    assert.equal(page.status.textContent, 'Gotowe. Etykieta wydrukowana.');
+    assert.equal(fetchCalls.length, 0);
+    assert.equal(globals.window.location.href, 'https://panel.test/library/books/1');
   });
 
   it('batch button prints all jobs and reuses the connected client for the next click (no 2nd picker)', async () => {
@@ -949,31 +977,291 @@ describe('DOM wiring (fake DOM, real library, simulated printer)', () => {
     page.flip.dispatch('change');
     assert.equal(storage['libraryLabelPrint.flip'], '1');
   });
+
+  describe('Turbo: singleton, idempotent wiring, body swaps', () => {
+    it('keeps its state on window.__libraryLabelPrint and binds the document listeners exactly once', () => {
+      installDom();
+      const state = globals.window.__libraryLabelPrint;
+      assert.equal(state.initialised, true);
+      assert.equal(state.provider, null);
+      for (const type of ['click', 'change', 'DOMContentLoaded', 'turbo:load', 'turbo:render', 'turbo:before-cache']) {
+        assert.equal(doc.listeners[type].length, 1, `${type} bound once`);
+      }
+
+      freshModule(); // script evaluated a second time (e.g. a new asset digest appended by Turbo)
+      freshModule();
+      assert.equal(globals.window.__libraryLabelPrint, state, 'same singleton object');
+      for (const type of ['click', 'change', 'DOMContentLoaded', 'turbo:load', 'turbo:render', 'turbo:before-cache']) {
+        assert.equal(doc.listeners[type].length, 1, `${type} still bound once after re-evaluation`);
+      }
+      api.initDom(); // manual calls are idempotent too
+      assert.equal(doc.listeners.click.length, 1);
+    });
+
+    it('re-evaluating the module keeps the SAME connected provider: no second picker, one click = one print', async () => {
+      installDom();
+      page.single.click();
+      await waitFor(() => page.status.getAttribute('data-state') === 'done', 'first print');
+      await waitFor(() => !page.single.disabled, 'buttons re-enabled');
+      globals.window.location.href = 'https://panel.test/library/books/1'; // the fake location was moved by the mark redirect
+      const provider = globals.window.__libraryLabelPrint.provider;
+      assert.ok(provider, 'provider stored on the window singleton');
+      assert.equal(fetchCalls.length, 1);
+
+      freshModule();
+      assert.equal(globals.window.__libraryLabelPrint.provider, provider, 'same provider after re-evaluation');
+
+      page.single.click(); // exactly one print, through the SAME connected client
+      assert.equal(page.single.disabled, true);
+      await waitFor(() => !page.single.disabled, 'second print finished');
+      assert.equal(page.status.getAttribute('data-state'), 'done');
+      assert.equal(fetchCalls.length, 2, 'one click, exactly one print (not two)');
+      assert.equal(nav.picks.length, 1, 'the picker was shown only once');
+    });
+
+    it('buttons that arrive with a Turbo body swap work, and still reuse the connected client (no picker)', async () => {
+      installDom();
+      page.all.click();
+      await waitFor(() => page.status.getAttribute('data-state') === 'done', 'first print');
+      await waitFor(() => !page.all.disabled, 'buttons re-enabled');
+      globals.window.location.href = 'https://panel.test/library/books/1';
+      const provider = globals.window.__libraryLabelPrint.provider;
+      const old = page;
+
+      turboSwap();
+      assert.notEqual(page, old);
+      assert.equal(page.status.textContent, '', 'new page starts without status text');
+      page.single.setAttribute('data-job', JSON.stringify(labelJob(9, null)));
+      const event = page.inner.click();
+      assert.equal(event.prevented, true);
+      await waitFor(() => page.status.getAttribute('data-state') === 'done', 'print on the swapped-in page');
+      assert.equal(page.status.textContent, 'Gotowe. Etykieta wydrukowana.');
+      assert.equal(nav.picks.length, 1, 'the printer stayed connected across the swap');
+      assert.equal(globals.window.__libraryLabelPrint.provider, provider);
+      assert.equal(old.status.getAttribute('data-state'), 'done', 'the old page was not touched by the second print');
+      assert.equal(old.status.textContent, 'Gotowe. Wydrukowano etykiet: 2. Odświeżanie strony…');
+      assert.equal(doc.listeners.click.length, 1);
+    });
+
+    it('a body swap in the middle of a print is harmless: status goes to the captured container, new buttons stay disabled until done', async () => {
+      installDom();
+      const old = page;
+      old.single.setAttribute('data-job', JSON.stringify(labelJob(3, null)));
+      old.single.click();
+      assert.equal(globals.window.__libraryLabelPrint.busy, true);
+
+      turboSwap(); // the user navigated while the label is being printed
+      assert.equal(page.single.disabled, true, 'a print is running: the new page must not start a second one');
+      assert.doesNotThrow(() => page.single.click());
+      assert.equal(nav.picks.length <= 1, true);
+
+      await waitFor(() => old.status.getAttribute('data-state') === 'done', 'print finished on the detached container');
+      assert.equal(old.status.textContent, 'Gotowe. Etykieta wydrukowana.');
+      await waitFor(() => !page.single.disabled && !page.all.disabled, 'buttons of the CURRENT page re-enabled');
+      assert.equal(page.status.textContent, '');
+      assert.equal(globals.window.__libraryLabelPrint.busy, false);
+    });
+
+    it('a status write to a container that throws (detached node) never aborts the print', async () => {
+      installDom();
+      page.single.setAttribute('data-job', JSON.stringify(labelJob(4, null)));
+      page.status.setAttribute = () => { throw new Error('detached'); };
+      page.single.click();
+      await waitFor(() => !page.single.disabled, 'run finished');
+      assert.equal(globals.window.__libraryLabelPrint.busy, false);
+      assert.equal(nav.picks.length, 1);
+    });
+
+    it('turbo:before-cache leaves a clean snapshot: no status text, no busy/disabled state', () => {
+      installDom();
+      page.status.textContent = 'Drukowanie etykiety…';
+      page.status.setAttribute('data-state', 'printing');
+      page.container.setAttribute('aria-busy', 'true');
+      page.single.disabled = true; page.single.setAttribute('aria-busy', 'true');
+      page.all.disabled = true; page.all.setAttribute('disabled', '');
+
+      doc.fire('turbo:before-cache');
+
+      assert.equal(page.status.textContent, '');
+      assert.equal(page.status.hasAttribute('data-state'), false);
+      assert.equal(page.container.hasAttribute('aria-busy'), false);
+      for (const button of [page.single, page.all]) {
+        assert.equal(button.disabled, false);
+        assert.equal(button.hasAttribute('aria-busy'), false);
+        assert.equal(button.hasAttribute('disabled'), false);
+      }
+    });
+
+    it('the flip checkbox is restored from localStorage after a swap, and changes on the new page are persisted', () => {
+      installDom({ storage: { 'libraryLabelPrint.flip': '1' } });
+      assert.equal(page.flip.checked, true);
+
+      turboSwap();
+      assert.equal(page.flip.checked, true, 'restored on the new body');
+
+      page.flip.checked = false;
+      page.flip.dispatch('change'); // handled by the single delegated listener
+      assert.equal(storage['libraryLabelPrint.flip'], '0');
+      turboSwap();
+      assert.equal(page.flip.checked, false);
+    });
+
+    it('without Web Bluetooth, a swapped-in page gets the hint un-hidden and disabled buttons', () => {
+      installDom({ navigator: {} });
+      turboSwap();
+      assert.equal(page.unsupported.hasAttribute('hidden'), false);
+      assert.equal(page.single.disabled, true);
+      assert.equal(page.all.disabled, true);
+    });
+
+    it('syncs on DOMContentLoaded when the script ran while the document was still loading', () => {
+      installDom({ readyState: 'loading', navigator: {} });
+      doc.fire('DOMContentLoaded');
+      assert.equal(page.unsupported.hasAttribute('hidden'), false);
+      assert.equal(page.single.disabled, true);
+    });
+
+    it('only reacts to print buttons inside [data-label-printer]', () => {
+      installDom();
+      const stray = page.html.append(new FakeEl('button', { 'data-print-job': '', 'data-job': JSON.stringify(labelJob(1, null)) }));
+      const event = stray.click();
+      assert.equal(event.prevented, false);
+      assert.equal(nav.picks.length, 0);
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// library_turbo.js: Turbo must never swap a legacy page into the library shell
+
+describe('library_turbo.js guards', () => {
+  const turboPath = path.join(root, 'app/assets/library_javascripts/library_turbo.js');
+
+  function loadTurboGuards(currentVisit) {
+    const listeners = {};
+    const assigned = [];
+    const window = {
+      location: { origin: 'https://panel.test', href: 'https://panel.test/admin/inventories/1', assign: (url) => assigned.push(url) },
+      Turbo: { session: { location: new URL('https://panel.test/admin/inventories/1/lookup'), navigator: { currentVisit } } }
+    };
+    const document = { addEventListener: (type, fn) => { listeners[type] = fn; } };
+    vm.runInNewContext(fs.readFileSync(turboPath, 'utf8'), { window, document, URL });
+    const fire = (type, detail, target = {}) => {
+      const event = { detail, target, prevented: false, preventDefault() { this.prevented = true; } };
+      listeners[type](event);
+      return event;
+    };
+    return { window, assigned, fire, listeners };
+  }
+
+  const responseDetail = (url, status = 200) => ({ fetchResponse: { response: { url, status } } });
+  const bodyDetail = (attrs) => ({ newBody: { hasAttribute: (name) => name in attrs } });
+
+  it('lets library pages through', () => {
+    const { fire, assigned } = loadTurboGuards();
+    for (const url of ['https://panel.test/admin/inventories', 'https://panel.test/admin/inventories/12/lookup?number=3',
+      'https://panel.test/admin/inventories/12/items/5/scans']) {
+      assert.equal(fire('turbo:before-fetch-response', responseDetail(url)).prevented, false, url);
+    }
+    assert.deepEqual(assigned, []);
+  });
+
+  it('turns a response that ends outside /admin/inventories (final url after redirects) into a full navigation', () => {
+    const { fire, assigned } = loadTurboGuards();
+    for (const url of ['https://panel.test/biblioteka', 'https://panel.test/users/sign_in', 'https://panel.test/admin/inventories-old',
+      'https://panel.test/admin/tags', 'https://elsewhere.test/admin/inventories']) {
+      const event = fire('turbo:before-fetch-response', responseDetail(url));
+      assert.equal(event.prevented, true, url);
+    }
+    assert.equal(assigned.length, 5);
+    assert.equal(assigned[0], 'https://panel.test/biblioteka');
+  });
+
+  it('handles 401/403 on a library url with a full navigation, but never re-GETs a failed form POST', () => {
+    const { fire, assigned } = loadTurboGuards();
+    const url = 'https://panel.test/admin/inventories/1';
+    assert.equal(fire('turbo:before-fetch-response', responseDetail(url, 401)).prevented, true);
+    assert.equal(fire('turbo:before-fetch-response', responseDetail(url, 403)).prevented, true);
+    assert.equal(assigned.length, 2);
+    assert.equal(fire('turbo:before-fetch-response', responseDetail(url, 403), { tagName: 'FORM' }).prevented, false);
+    assert.equal(fire('turbo:before-fetch-response', responseDetail(url, 422)).prevented, false);
+    assert.equal(assigned.length, 2);
+  });
+
+  it('ignores responses without a url', () => {
+    const { fire, assigned } = loadTurboGuards();
+    assert.equal(fire('turbo:before-fetch-response', { fetchResponse: { response: {} } }).prevented, false);
+    assert.equal(fire('turbo:before-fetch-response', {}).prevented, false);
+    assert.deepEqual(assigned, []);
+  });
+
+  it('before-render: a body without data-library-shell is cancelled and loaded with a full navigation to the visit url', () => {
+    const visit = { location: new URL('https://panel.test/admin/inventories/1/report'), redirectedToLocation: undefined };
+    const { fire, assigned } = loadTurboGuards(visit);
+    assert.equal(fire('turbo:before-render', bodyDetail({ 'data-library-shell': '' })).prevented, false);
+    assert.deepEqual(assigned, []);
+
+    assert.equal(fire('turbo:before-render', bodyDetail({ class: 'legacy' })).prevented, true);
+    assert.deepEqual(assigned, ['https://panel.test/admin/inventories/1/report']);
+  });
+
+  it('before-render: prefers the redirected location, then the session location, then window.location', () => {
+    const redirected = loadTurboGuards({ location: new URL('https://panel.test/admin/inventories/1'), redirectedToLocation: new URL('https://panel.test/admin/inventories/2') });
+    redirected.fire('turbo:before-render', bodyDetail({}));
+    assert.deepEqual(redirected.assigned, ['https://panel.test/admin/inventories/2']);
+
+    const noVisit = loadTurboGuards(undefined);
+    noVisit.fire('turbo:before-render', bodyDetail({}));
+    assert.deepEqual(noVisit.assigned, ['https://panel.test/admin/inventories/1/lookup']);
+
+    const bare = loadTurboGuards(undefined);
+    bare.window.Turbo = undefined;
+    bare.fire('turbo:before-render', {});
+    assert.deepEqual(bare.assigned, ['https://panel.test/admin/inventories/1']);
+  });
+
+  it('is only evaluated once per window', () => {
+    const listeners = [];
+    const window = { location: { origin: 'https://panel.test', href: 'https://panel.test/', assign() {} } };
+    const document = { addEventListener: (type) => listeners.push(type) };
+    const source = fs.readFileSync(turboPath, 'utf8');
+    vm.runInNewContext(source, { window, document, URL });
+    const first = listeners.length;
+    vm.runInNewContext(source, { window, document, URL });
+    assert.equal(listeners.length, first);
+  });
 });
 
 describe('syntax guard for the Uglifier harmony build', () => {
+  const files = ['library_label_print.js', 'library_inventory_scans.js', 'library_turbo.js'];
+
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(root, 'app/assets/library_javascripts', file), 'utf8');
+
+    it(`${file}: no optional chaining, nullish coalescing or optional catch binding`, () => {
+      assert.ok(!/\?\./.test(source), 'optional chaining `?.`');
+      assert.ok(!/\?\?/.test(source), 'nullish coalescing `??`');
+      assert.ok(!/catch\s*\{/.test(source), 'bare `catch {`');
+    });
+
+    it(`${file}: no other post-ES2017 syntax we rely on avoiding`, () => {
+      assert.ok(!/\.\.\.\s*[A-Za-z_]/.test(source.replace(/'\.\.\.'/g, '')), 'object/array spread');
+      assert.ok(!/\.finally\(/.test(source), 'Promise#finally');
+      assert.ok(!/\bawait\b/.test(source.split('\n').filter((l) => /^\s*await /.test(l) && !/^\s{4,}/.test(l)).join('\n')), 'top-level await');
+      assert.ok(!/^\s{2}(static\s+)?[#\w]+\s*=[^=]/m.test(source.replace(/\bvar\b.*$/gm, '')), 'class fields');
+      assert.ok(!/\*\*=?|\bBigInt\b|\d_\d/.test(source.replace(/\/\/.*$/gm, '')), 'exponent / BigInt / numeric separators');
+    });
+
+    it(`${file}: parses as ES2017 when acorn is installed (skipped otherwise)`, (t) => {
+      let acorn;
+      try { acorn = require('acorn'); } catch (e) { t.skip('acorn not installed'); return; }
+      assert.doesNotThrow(() => acorn.parse(source, { ecmaVersion: 2017 }));
+    });
+  }
+
   const source = fs.readFileSync(modulePath, 'utf8');
 
-  it('has no optional chaining, nullish coalescing or optional catch binding', () => {
-    assert.ok(!/\?\./.test(source), 'optional chaining `?.`');
-    assert.ok(!/\?\?/.test(source), 'nullish coalescing `??`');
-    assert.ok(!/catch\s*\{/.test(source), 'bare `catch {`');
-  });
-
-  it('has no other post-ES2017 syntax we rely on avoiding', () => {
-    assert.ok(!/\.\.\.\s*[A-Za-z_]/.test(source.replace(/'\.\.\.'/g, '')), 'object/array spread');
-    assert.ok(!/\.finally\(/.test(source), 'Promise#finally');
-    assert.ok(!/\bawait\b/.test(source.split('\n').filter((l) => /^\s*await /.test(l) && !/^\s{4,}/.test(l)).join('\n')), 'top-level await');
-    assert.ok(!/^\s{2}(static\s+)?[#\w]+\s*=[^=]/m.test(source.replace(/\bvar\b.*$/gm, '')), 'class fields');
-  });
-
-  it('parses as ES2017 when acorn is installed (skipped otherwise)', (t) => {
-    let acorn;
-    try { acorn = require('acorn'); } catch (e) { t.skip('acorn not installed'); return; }
-    assert.doesNotThrow(() => acorn.parse(source, { ecmaVersion: 2017 }));
-  });
-
-  it('exports for Node and falls back to window.LibraryLabelPrint', () => {
+  it('library_label_print.js exports for Node and falls back to window.LibraryLabelPrint', () => {
     assert.match(source, /if \(typeof module !== 'undefined' && module\.exports\) \{\s*module\.exports = api;\s*\} else if \(typeof window !== 'undefined'\) \{\s*window\.LibraryLabelPrint = api;/);
     const sandboxWindow = {};
     vm.runInNewContext(source, { window: sandboxWindow, console });
@@ -981,8 +1269,7 @@ describe('syntax guard for the Uglifier harmony build', () => {
     assert.equal(typeof sandboxWindow.LibraryLabelPrint.isSupported, 'function');
   });
 
-  it('only touches the DOM behind a typeof document guard', () => {
-    // module loads fine in plain Node (no document/window) - exercised by every test above; assert the guard text too
+  it('library_label_print.js only touches the DOM behind a typeof document guard', () => {
     assert.match(source, /if \(typeof document !== 'undefined'\)/);
   });
 });

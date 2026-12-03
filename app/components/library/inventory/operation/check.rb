@@ -6,18 +6,14 @@ module Library
       class Check
         include Dry::Monads[:result, :do]
 
-        def initialize(lookup: Lookup.new, update_label: UpdateLabel.new)
+        def initialize(lookup: Lookup.new)
           @lookup = lookup
-          @update_label = update_label
         end
 
-        def call(number:, inventory: nil, selected_item_id: nil, note: nil, label_status: nil, flag_needed: nil, country: nil)
+        def call(number:, inventory: nil, selected_item_id: nil, note: nil)
           inventory = yield open_inventory(inventory)
-          yield validate_label_status(label_status)
-          countries = yield validate_countries(country)
           item = yield lookup.call(number: number, selected_item_id: selected_item_id)
           yield persist_check(inventory, item, note)
-          yield update_label.call(item: item, label_status: label_status, flag_needed: flag_needed, country: countries)
 
           Success(item)
         rescue ActiveRecord::ActiveRecordError => e
@@ -26,21 +22,7 @@ module Library
 
         private
 
-        attr_reader :lookup, :update_label
-
-        def validate_label_status(label_status)
-          return Success() if label_status.blank? || ItemRecord.label_statuses.key?(label_status.to_s)
-
-          Failure(:invalid_label_status)
-        end
-
-        # `country` is a String or an Array (from `country[]`); an unknown name rejects the check before any write.
-        def validate_countries(country)
-          countries = UpdateLabel.normalize_countries(country)
-          return Failure(:invalid_country) unless (countries - Catalog::COUNTRIES).empty?
-
-          Success(countries)
-        end
+        attr_reader :lookup
 
         def open_inventory(inventory)
           inventory ||= Library::InventoryRecord.current

@@ -36,12 +36,6 @@ module Library
 
     enum doc_type: [:book, :magazine, :guide]
 
-    # Whether the physical book carries its library label (set during the inventory).
-    enum label_status: { unknown: 0, present: 1, needed: 2 }, _prefix: :label
-
-    # Books that wait for a label or a flag to be printed.
-    scope :awaiting_print, -> { where(label_status: :needed).or(where(flag_needed: true)) }
-
     mount_uploaders :attachments, Library::AttachmentUploader
     serialize :attachments, JSON
 

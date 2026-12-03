@@ -306,7 +306,7 @@
   }
 
   // ---------------------------------------------------------------------------------------------
-  // Bluetooth session: one connected client per page, reused while connected
+  // Bluetooth session: one connected client per browser window (see getState), reused while connected
 
   function createClientProvider(options) {
     var opts = options || {};
@@ -439,88 +439,140 @@
     }
   }
 
-  function initDom() {
-    var provider = null;
-    var busy = false;
+  // One singleton per window (NOT per script evaluation): a Turbo body swap or a re-evaluated script (new asset digest after a
+  // deploy) keeps the very same connected Bluetooth client, so the printer is picked once per browser session.
+  function getState() {
+    if (typeof window === 'undefined') { return { provider: null, initialised: false, busy: false }; }
+    window.__libraryLabelPrint = window.__libraryLabelPrint || { provider: null, initialised: false, busy: false };
+    return window.__libraryLabelPrint;
+  }
 
-    function allContainers() {
-      return Array.prototype.slice.call(document.querySelectorAll('[data-label-printer]'));
-    }
+  function allContainers() {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-label-printer]'));
+  }
 
-    function setButtonsDisabled(disabled) {
-      allContainers().forEach(function (container) {
-        Array.prototype.forEach.call(container.querySelectorAll(BUTTON_SELECTOR), function (button) {
-          button.disabled = disabled || !isSupported();
-        });
+  function containerButtons(container) {
+    return Array.prototype.slice.call(container.querySelectorAll(BUTTON_SELECTOR));
+  }
+
+  function setButtonsDisabled(disabled) {
+    allContainers().forEach(function (container) {
+      containerButtons(container).forEach(function (button) {
+        button.disabled = disabled || !isSupported();
       });
-    }
+    });
+  }
 
-    function setStatus(container, code, detail) {
+  // The container may already be detached from the document (Turbo swapped the body mid-print): never throw from here.
+  function setStatus(container, code, detail) {
+    try {
       var el = container.querySelector('[data-printer-status]');
       if (!el) { return; }
       el.textContent = statusText(code, detail);
       el.setAttribute('data-state', code);
-    }
+    } catch (e) { /* nothing to update any more */ }
+  }
 
-    async function run(container, button) {
-      var parsed = parseButtonJobs(button);
-      if (parsed.error) {
-        setStatus(container, 'error', { message: 'Nieprawidłowe dane etykiety.' });
-        return;
-      }
-      if (!isSupported()) {
-        setStatus(container, 'error', { message: UNSUPPORTED_MESSAGE });
-        return;
-      }
-      if (busy) { return; }
-
-      busy = true;
-      setButtonsDisabled(true);
-      try {
-        if (!provider) { provider = createClientProvider(); }
-        var flipEl = container.querySelector('input[data-printer-flip]');
-        await printJobs({
-          jobs: parsed.jobs,
-          getClient: provider.getClient,
-          loadImage: loadImageFromUrl,
-          flip: flipEl ? flipEl.checked : readFlip(),
-          onStatus: function (code, detail) { setStatus(container, code, detail); }
-        });
-      } catch (error) {
-        setStatus(container, 'error', mapError(error));
-      } finally {
-        busy = false;
-        setButtonsDisabled(false);
-      }
-    }
-
-    function initContainer(container) {
-      if (container.getAttribute('data-printer-ready') === '1') { return; }
-      container.setAttribute('data-printer-ready', '1');
-
+  // Brings every printer container of the CURRENT document in line with the browser and the stored settings.
+  // Idempotent: runs on DOMContentLoaded, turbo:load and turbo:render.
+  function syncAll() {
+    var state = getState();
+    var supported = isSupported();
+    allContainers().forEach(function (container) {
       var flipEl = container.querySelector('input[data-printer-flip]');
-      if (flipEl) {
-        flipEl.checked = readFlip();
-        flipEl.addEventListener('change', function () { writeFlip(flipEl.checked); });
-      }
+      if (flipEl) { flipEl.checked = readFlip(); }
 
-      if (!isSupported()) {
+      if (!supported) {
         var unsupportedEl = container.querySelector('[data-printer-unsupported]');
         if (unsupportedEl) { unsupportedEl.removeAttribute('hidden'); }
-        Array.prototype.forEach.call(container.querySelectorAll(BUTTON_SELECTOR), function (button) { button.disabled = true; });
       }
-
-      container.addEventListener('click', function (event) {
-        var target = event.target;
-        var button = target && target.closest ? target.closest(BUTTON_SELECTOR) : null;
-        if (!button || !container.contains(button) || button.disabled) { return; }
-        event.preventDefault();
-        run(container, button);
-      });
-    }
-
-    allContainers().forEach(initContainer);
+      if (!supported || state.busy) {
+        containerButtons(container).forEach(function (button) { button.disabled = true; });
+      }
+    });
   }
+
+  // Leaves a clean snapshot in the Turbo page cache (no stale status text, no busy/disabled state).
+  function cleanForCache() {
+    allContainers().forEach(function (container) {
+      var statusEl = container.querySelector('[data-printer-status]');
+      if (statusEl) {
+        statusEl.textContent = '';
+        statusEl.removeAttribute('data-state');
+      }
+      container.removeAttribute('aria-busy');
+      containerButtons(container).forEach(function (button) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.removeAttribute('disabled');
+      });
+    });
+  }
+
+  async function run(container, button) {
+    var state = getState();
+    var parsed = parseButtonJobs(button);
+    if (parsed.error) {
+      setStatus(container, 'error', { message: 'Nieprawidłowe dane etykiety.' });
+      return;
+    }
+    if (!isSupported()) {
+      setStatus(container, 'error', { message: UNSUPPORTED_MESSAGE });
+      return;
+    }
+    if (state.busy) { return; }
+
+    state.busy = true;
+    setButtonsDisabled(true);
+    try {
+      if (!state.provider) { state.provider = createClientProvider(); }
+      var flipEl = container.querySelector('input[data-printer-flip]');
+      await printJobs({
+        jobs: parsed.jobs,
+        getClient: state.provider.getClient,
+        loadImage: loadImageFromUrl,
+        flip: flipEl ? flipEl.checked : readFlip(),
+        onStatus: function (code, detail) { setStatus(container, code, detail); }
+      });
+    } catch (error) {
+      setStatus(container, 'error', mapError(error));
+    } finally {
+      state.busy = false;
+      setButtonsDisabled(false);
+    }
+  }
+
+  function onClick(event) {
+    var target = event.target;
+    var button = target && target.closest ? target.closest(BUTTON_SELECTOR) : null;
+    if (!button || button.disabled) { return; }
+    var container = button.closest('[data-label-printer]');
+    if (!container) { return; }
+    event.preventDefault();
+    run(container, button);
+  }
+
+  function onChange(event) {
+    var target = event.target;
+    if (target && target.matches && target.matches('input[data-printer-flip]')) { writeFlip(target.checked); }
+  }
+
+  // Attaches the document-level listeners exactly once per window and syncs the current document.
+  // Safe to call any number of times (script re-evaluation, Turbo visits, manual calls).
+  function initDom() {
+    var state = getState();
+    if (!state.initialised) {
+      state.initialised = true;
+      document.addEventListener('click', onClick);
+      document.addEventListener('change', onChange);
+      document.addEventListener('DOMContentLoaded', syncAll);
+      document.addEventListener('turbo:load', syncAll);
+      document.addEventListener('turbo:render', syncAll);
+      document.addEventListener('turbo:before-cache', cleanForCache);
+    }
+    syncAll();
+  }
+
 
   // ---------------------------------------------------------------------------------------------
 
@@ -542,14 +594,9 @@
   };
 
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initDom);
-    } else {
-      initDom();
-    }
-    // Turbo / Turbolinks swap the body without a DOMContentLoaded; initDom skips containers it already set up.
-    document.addEventListener('turbo:load', initDom);
-    document.addEventListener('turbolinks:load', initDom);
+    // `defer` scripts run before DOMContentLoaded (readyState "interactive"), so wiring now is fine; the
+    // DOMContentLoaded listener added by initDom covers the remaining case and is idempotent.
+    initDom();
   }
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -452,10 +452,6 @@ a
   font-size: .85rem
   text-align: center
 
-.library-country-list
-  margin: 0
-  font-weight: 650
-
 .library-country-picker
   margin-top: .25rem
 
@@ -467,28 +463,6 @@ a
 
   select
     min-height: 3rem
-
-.library-flag-card
-  margin: 1rem 0
-  padding-bottom: 1rem
-  border-bottom: 1px solid $border
-
-.library-flag-card__title
-  margin: 0 0 .5rem
-  font-size: 1.05rem
-
-.library-flag-preview__image
-  display: block
-  width: 320px
-  max-width: 100%
-  height: auto
-  margin-bottom: .75rem
-  background: #fff
-  border: 2px solid $ink
-  image-rendering: pixelated
-
-.library-flag-country-form
-  margin-bottom: 1rem
 
 .library-book-screen__ai
   gap: .4rem
@@ -633,17 +607,6 @@ a
 .library-muted
   color: $muted
 
-.library-badge--link
-  min-height: 2.75rem
-  padding: .4rem .9rem
-  text-decoration: none
-
-.library-link-small
-  display: inline-flex
-  min-height: 2.75rem
-  align-items: center
-  font-size: .95rem
-
 .library-fieldset
   display: grid
   gap: .75rem
@@ -658,97 +621,68 @@ a
   font-size: 1.15rem
   font-weight: 750
 
-.library-chips
-  display: grid
-  grid-template-columns: 1fr
-  gap: .6rem
-
-.library-chips--countries
-  grid-template-columns: repeat(2, minmax(0, 1fr))
-
-.library-chip
-  position: relative
-  display: block
-
-  input
-    position: absolute
-    inset: 0
-    width: 100%
-    height: 100%
-    margin: 0
-    opacity: 0
-    cursor: pointer
-
-.library-chip__text
-  display: flex
-  min-height: 3.5rem
-  align-items: center
-  justify-content: center
-  padding: .6rem 1rem
-  color: $accent-dark
-  background: #fff
-  border: 2px solid #7fa99d
-  border-radius: .7rem
-  font-weight: 750
-  text-align: center
-
-.library-chip input:checked + .library-chip__text
-  color: #fff
-  background: $accent
-  border-color: $accent-dark
-  box-shadow: inset 0 0 0 2px #fff
-
-.library-chip input:checked + .library-chip__text::before
-  content: "\2713\00a0"
-
-.library-chip input:focus-visible + .library-chip__text
-  outline: 3px solid #e09f24
-  outline-offset: 3px
-
-.library-label-print
-  flex-direction: column
-  align-items: stretch
-  margin-bottom: .5rem
-
-.library-label-preview
-  margin: 1rem 0
-  padding: 0
-
-  figcaption
-    margin-top: .5rem
-
-.library-label-preview__image
-  display: block
-  width: 320px
-  max-width: 100%
-  height: auto
-  background: #fff
-  border: 2px solid $ink
-  image-rendering: pixelated
-
-.library-label-state
-  margin: 0 0 1rem
-  padding: 0
-  list-style: none
-
-.library-label-state li
-  padding: .2rem 0
-
-.library-label-actions
-  margin-bottom: 1rem
-
-.library-label-actions__form
-  flex: 1 1 12rem
-  margin: 0
-
-.library-label-state-form
-  padding-top: 1rem
-  border-top: 1px solid $border
-
 .library-printer-status
   min-height: 3rem
   margin: 0 0 .75rem
   font-weight: 700
+
+.library-labels .library-printer-status
+  min-height: 1.5rem
+  margin-bottom: .5rem
+
+.library-print-settings
+  margin-bottom: .75rem
+
+.library-label-blocks
+  display: grid
+  grid-template-columns: 1fr
+  gap: .75rem
+  margin-bottom: 1rem
+
+.library-label-block
+  display: grid
+  align-content: start
+  gap: .6rem
+  min-width: 0
+  padding: .85rem
+  border: 1px solid $border
+  border-radius: .7rem
+
+  .library-button--primary-large
+    font-size: 1.15rem
+
+.library-label-block__title
+  margin: 0
+  color: $muted
+  font-size: .82rem
+  letter-spacing: .04em
+  text-transform: uppercase
+
+.library-label-block__value
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: .4rem
+  min-height: 3rem
+  margin: 0
+  font-size: 2rem
+  font-weight: 800
+  line-height: 1.1
+
+.library-country-badge-form
+  margin: 0
+
+.library-badge--button
+  min-height: 2.75rem
+  padding: .3rem .9rem
+  border: 1px solid #7fa99d
+  font-size: 1.15rem
+  cursor: pointer
+
+.library-country-chips
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: .6rem
 
 .library-printer-flip
   display: flex
@@ -764,28 +698,16 @@ a
     height: 1.5rem
     margin: 0
 
-.library-print-bar
-  position: sticky
-  top: 0
-  z-index: 5
-  margin: 0 0 1rem
-  padding: .6rem 0 .1rem
-  background: $canvas
-  border-bottom: 1px solid $border
-
-  .library-printer-status
-    min-height: 2.6rem
-    margin-bottom: .5rem
-
-@media (min-width: 24rem)
-  .library-chips
+@media (min-width: 23rem)
+  .library-label-blocks
     grid-template-columns: repeat(2, minmax(0, 1fr))
 
+@media (min-width: 24rem)
   .library-photo-tiles
     grid-template-columns: repeat(2, minmax(0, 1fr))
 
 @media (min-width: 42rem)
-  .library-chips--countries
+  .library-country-chips
     grid-template-columns: repeat(3, minmax(0, 1fr))
 
   .library-shell__main

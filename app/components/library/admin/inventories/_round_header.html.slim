@@ -1,5 +1,3 @@
-- print_count = local_assigns.fetch(:print_count, 0).to_i
-
 section.library-card.library-round-header aria-labelledby="round-heading"
   .library-round-header__top
     div
@@ -7,6 +5,4 @@ section.library-card.library-round-header aria-labelledby="round-heading"
       h1#round-heading= inventory.name
     .library-round-header__side
       span.library-badge.library-badge--success= "Dziś: #{today_count}"
-      - if print_count.positive?
-        = link_to "Do wydruku: #{print_count}", labels_admin_inventory_path(inventory), class: 'library-badge library-badge--warning library-badge--link'
       = link_to 'Raport', report_admin_inventory_path(inventory), class: 'library-button library-button--secondary'

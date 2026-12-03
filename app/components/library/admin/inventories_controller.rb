@@ -8,7 +8,7 @@ module Library
 
       before_action :authenticate_user!
       before_action :authorize_library_management!
-      before_action :load_inventory, only: %i[show lookup labels close report]
+      before_action :load_inventory, only: %i[show lookup close report]
 
       def index
         prepare_index_page
@@ -78,10 +78,6 @@ module Library
           format.html { render :show }
           format.json { render_lookup_json(lookup_result) if lookup_result }
         end
-      end
-
-      def labels
-        @items = Library::ItemRecord.awaiting_print.order(:item_id, :id).to_a
       end
 
       def create
@@ -218,7 +214,6 @@ module Library
         @checked_item = @inventory.checked_items.find_by(id: params[:checked_item_id])
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
         @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
-        @print_count = Library::ItemRecord.awaiting_print.count
         @frequent_countries = Library::ItemRecord.frequent_countries
         result
       end

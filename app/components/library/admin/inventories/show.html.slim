@@ -1,20 +1,12 @@
 - content_for :title, "#{@inventory.name} - Inwentaryzacja"
 
-= render 'library/admin/inventories/round_header', inventory: @inventory, today_count: @today_count, print_count: @print_count
+= render 'library/admin/inventories/round_header', inventory: @inventory, today_count: @today_count
 
 - if @checked_item
   section.library-card.library-card--success.library-success-card aria-labelledby="checked-item-heading"
     h2#checked-item-heading.library-card__title Oznaczono jako znalezioną
     strong= "##{@checked_item.item_id} · #{@checked_item.title}"
-    - if @checked_item.label_needed?
-      p.library-callout.library-callout--warning role="status"
-        strong Etykieta niewydrukowana
-    - elsif @checked_item.flag_needed?
-      p.library-callout.library-callout--warning role="status"
-        strong Flaga do wydruku
     .library-actions
-      - if @checked_item.label_needed? || @checked_item.flag_needed?
-        = link_to 'Drukuj etykietę', admin_inventory_item_label_path(@inventory, @checked_item.id), class: 'library-button'
       = link_to 'Zdjęcia', admin_inventory_item_scans_path(@inventory, @checked_item.id), class: 'library-button library-button--secondary'
 
 = render 'library/admin/inventories/lookup_form', inventory: @inventory, lookup_number: @lookup_number, compact: @lookup_item.present?, autofocus: @lookup_item.blank? && @title_query.blank?

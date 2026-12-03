@@ -8,56 +8,13 @@ RSpec.describe Library::Inventory::Operation::Check do
   let(:inventory) { create(:library_inventory) }
 
   describe '#call' do
-    it 'stores the label state together with the check' do
-      item = create(:library_item, item_id: 123)
-
-      result = operation.call(inventory: inventory, number: 123, label_status: 'needed', flag_needed: '1')
-
-      expect(result).to be_success
-      expect(inventory.checked_items).to contain_exactly(item)
-      expect(item.reload).to be_label_needed
-      expect(item.flag_needed).to be(true)
-    end
-
-    it 'rejects an invalid label status without recording a check' do
-      create(:library_item, item_id: 123)
-
-      result = operation.call(inventory: inventory, number: 123, label_status: 'lost')
-
-      expect(result.failure).to eq(:invalid_label_status)
-      expect(Library::InventoryCheckRecord.count).to eq(0)
-    end
-
-    it 'adds countries given as a String or an Array without duplicating them' do
+    it 'does not touch the countries or any other item data' do
       item = create(:library_item, item_id: 123, countries: ['Polska'])
+      before = item.attributes
 
-      expect(operation.call(inventory: inventory, number: 123, country: 'Czechy')).to be_success
-      expect(operation.call(inventory: inventory, number: 123, country: ['', 'Polska', 'Słowacja', 'Słowacja'])).to be_success
+      expect(operation.call(inventory: inventory, number: 123)).to be_success
 
-      expect(item.reload.countries).to eq(%w[Polska Czechy Słowacja])
-    end
-
-    it 'rejects an unknown country in an Array before recording anything' do
-      item = create(:library_item, item_id: 123)
-
-      result = operation.call(inventory: inventory, number: 123, country: %w[Polska Atlantyda],
-                              label_status: 'needed', flag_needed: '1')
-
-      expect(result.failure).to eq(:invalid_country)
-      expect(Library::InventoryCheckRecord.count).to eq(0)
-      item.reload
-      expect(item.countries).to eq([])
-      expect(item.flag_needed).to be(false)
-      expect(item).to be_label_unknown
-    end
-
-    it 'leaves the label state alone when none is submitted' do
-      item = create(:library_item, item_id: 123)
-      item.update_columns(label_status: :present)
-
-      operation.call(inventory: inventory, number: 123)
-
-      expect(item.reload).to be_label_present
+      expect(item.reload.attributes).to eq(before)
     end
 
     it 'records an item found by its physical number' do

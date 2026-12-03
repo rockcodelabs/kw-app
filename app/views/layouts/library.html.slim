@@ -4,22 +4,29 @@ html lang="pl"
     meta charset="utf-8"
     meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"
     meta name="theme-color" content="#173f35"
+    meta name="turbo-prefetch" content="false"
+    meta name="turbo-cache-control" content="no-cache"
     title == content_for?(:title) ? yield(:title) : 'Inwentaryzacja biblioteki - KW Kraków'
     = csrf_meta_tags
     = stylesheet_link_tag 'library', media: 'all'
+    / Scripts are loaded here, once, for the whole library area. Views must not include scripts: with Turbo Drive the head
+    / is not reloaded between pages, so the Bluetooth printer connection (window.__libraryLabelPrint) survives navigation.
+    script src="/vendor/turbo-8.0.23.js" defer=true
+    script src="/vendor/niimbluelib-0.49.1.min.js" defer=true
+    = javascript_include_tag 'library_label_print', 'library_inventory_scans', 'library_turbo', defer: true
 
-  body
+  body data-library-shell=true
     a.library-skip-link href="#main-content" Przejdź do treści
     header.library-shell__header
       .library-shell__bar
         = link_to 'Biblioteka KW Kraków', admin_inventories_path, class: 'library-shell__brand'
         nav.library-shell__nav aria-label="Nawigacja biblioteki"
-          = link_to 'Katalog', biblioteka_path
+          = link_to 'Katalog', biblioteka_path, data: { turbo: false }
 
     main#main-content.library-shell__main
       - flash.each do |type, message|
         - role = type.to_s == 'alert' ? 'alert' : 'status'
-        div class="library-flash library-flash--#{type}" role=role
+        div class="library-flash library-flash--#{type}" role=role data-turbo-temporary=true
           = message
 
       == yield

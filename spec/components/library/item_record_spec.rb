@@ -20,6 +20,14 @@ RSpec.describe Library::ItemRecord, type: :model do
     end
   end
 
+  describe 'label columns' do
+    it 'no longer defines a label state enum or a print queue scope' do
+      expect(described_class).not_to respond_to(:label_statuses)
+      expect(described_class).not_to respond_to(:awaiting_print)
+      expect(create(:library_item)).not_to respond_to(:label_needed?)
+    end
+  end
+
   describe 'doc_type' do
     it 'defines book, magazine and guide' do
       expect(described_class.doc_types).to eq('book' => 0, 'magazine' => 1, 'guide' => 2)

@@ -1,25 +1,13 @@
 - scans = item.scans.to_a
 - limit = Library::ScanRecord::MAX_PER_ITEM
-- check_form_id = local_assigns.fetch(:check_form_id, 'book-check-form')
-- label_path = admin_inventory_item_label_path(inventory, item.id)
 - kind_labels = { 'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne' }
 - tile_scan_ids = %w[cover contents].filter_map { |kind| scans.find { |entry| entry.kind == kind }&.id }
 - extra_scans = scans.reject { |entry| tile_scan_ids.include?(entry.id) }
-- print_text = item.flag_needed? ? 'Drukuj etykietę i flagę' : 'Drukuj etykietę'
 
 .library-book-screen
   = render 'library/admin/inventories/item_card', item: item, inventory: inventory
 
-  section.library-card aria-labelledby="book-label-heading"
-    h2#book-label-heading.library-visually-hidden Etykieta książki
-    = render 'library/admin/item_labels/state_fields', item: item, id_prefix: 'book', form_id: check_form_id, frequent_countries: @frequent_countries
-    small.library-muted Zapisze się razem z przyciskiem Zgadza się.
-    - if item.label_needed? || item.flag_needed?
-      .library-actions.library-label-print
-        = link_to print_text, label_path, class: 'library-button library-button--block'
-        small.library-muted Etykieta PNG 320 × 96 px (12 × 40 mm).
-    .library-actions
-      = link_to 'Etykieta', label_path, class: 'library-link-small'
+  = render 'library/admin/item_labels/section', item: item, inventory: inventory, frequent_countries: @frequent_countries
 
   section.library-card aria-labelledby="book-photos-heading"
     h2#book-photos-heading.library-card__title Zdjęcia
@@ -47,10 +35,8 @@
       = link_to "Wszystkie zdjęcia (#{scans.size}/#{limit})", admin_inventory_item_scans_path(inventory, item.id), class: 'library-button library-button--secondary'
 
     - if scans.any?
-      = form_with url: suggest_admin_inventory_item_scans_path(inventory, item.id), method: :post, local: true, class: 'library-form library-book-screen__ai' do
+      = form_with url: suggest_admin_inventory_item_scans_path(inventory, item.id), method: :post, local: true, class: 'library-form library-book-screen__ai', data: { turbo: false } do
         - scans.each do |scan|
           = hidden_field_tag 'scan_ids[]', scan.id, id: "book-ai-scan-#{scan.id}"
         = submit_tag 'Uzupełnij dane z AI', class: 'library-button library-button--secondary library-button--block'
         small.library-muted Wysyła zdjęcia do OpenAI.
-
-= javascript_include_tag 'library_inventory_scans', defer: true

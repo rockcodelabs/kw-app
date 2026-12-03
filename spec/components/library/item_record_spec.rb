@@ -220,6 +220,136 @@ RSpec.describe Library::ItemRecord, type: :model do
     end
   end
 
+  describe '.with_country' do
+    it 'returns the books that have the country, also when they have several' do
+      poland = create(:library_item, countries: %w[Polska])
+      both = create(:library_item, countries: %w[Słowacja Polska])
+      create(:library_item, countries: %w[Słowacja])
+      create(:library_item, countries: [])
+
+      expect(described_class.with_country('Polska')).to contain_exactly(poland, both)
+    end
+
+    it 'matches the whole name, not a part of another name' do
+      create(:library_item, countries: %w[Czechy])
+
+      expect(described_class.with_country('Czech')).to be_empty
+    end
+
+    it 'is available to Ransack as with_country, and a blank value does not filter' do
+      poland = create(:library_item, countries: %w[Polska])
+      other = create(:library_item, countries: %w[Nepal])
+
+      expect(described_class.ransack(with_country: 'Polska').result).to contain_exactly(poland)
+      expect(described_class.ransack(with_country: '').result).to contain_exactly(poland, other)
+    end
+  end
+
+  describe '.country_options' do
+    it 'is empty when no book has a country' do
+      create(:library_item)
+
+      expect(described_class.country_options).to eq([])
+    end
+
+    it 'lists only the countries in use with the number of books, in catalog order' do
+      create(:library_item, countries: %w[Nepal Polska])
+      create(:library_item, countries: %w[Polska])
+      create(:library_item, countries: %w[Austria])
+
+      expect(described_class.country_options).to eq([['Polska', 2], ['Austria', 1], ['Nepal', 1]])
+    end
+
+    it 'counts a book once even when a country is repeated, and skips names outside the catalog' do
+      create(:library_item).update_columns(countries: %w[Peru Peru Atlantyda])
+
+      expect(described_class.country_options).to eq([['Peru', 1]])
+    end
+  end
+
+  describe '#cover_scan' do
+    let(:item) { create(:library_item) }
+
+    it 'is nil without scans' do
+      expect(item.cover_scan).to be_nil
+    end
+
+    it 'prefers the cover over scans that come earlier' do
+      create(:library_scan, item: item, kind: :contents, position: 1)
+      cover = create(:library_scan, :cover, item: item, position: 2)
+
+      expect(item.cover_scan).to eq(cover)
+    end
+
+    it 'falls back to the first scan when there is no cover' do
+      second = create(:library_scan, item: item, kind: :map, position: 2)
+      first = create(:library_scan, item: item, kind: :contents, position: 1)
+
+      expect(item.cover_scan).to eq(first)
+      expect(second).to be_persisted
+    end
+
+    it 'does not query again when the scans are preloaded' do
+      create(:library_scan, :cover, item: item)
+      loaded = described_class.includes(:scans).find(item.id)
+      queries = []
+      counter = ->(*, payload) { queries << payload[:sql] unless payload[:name] == 'SCHEMA' }
+
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { loaded.cover_scan }
+
+      expect(queries).to be_empty
+    end
+  end
+
+  describe '#cover_image' do
+    let(:item) { create(:library_item) }
+
+    def legacy_file(path, thumb_url: "/legacy/thumb-#{File.basename(path)}")
+      instance_double(
+        Library::AttachmentUploader,
+        path: path, url: "/legacy/#{File.basename(path)}",
+        thumb: instance_double(Library::AttachmentUploader, url: thumb_url)
+      )
+    end
+
+    it 'is nil without scans and attachments' do
+      expect(item.cover_image).to be_nil
+    end
+
+    it 'uses the card version as the small image and the original as the full image of the cover scan' do
+      cover = create(:library_scan, :cover, item: item)
+
+      expect(item.cover_image).to have_attributes(small_url: cover.image.card.url, full_url: cover.image.url)
+      expect(item.cover_image.small_url).to be_present
+    end
+
+    it 'falls back to the first scan when there is no cover' do
+      first = create(:library_scan, item: item, kind: :contents, position: 1)
+
+      expect(item.cover_image.full_url).to eq(first.image.url)
+    end
+
+    it 'falls back to the first legacy image, skipping files that are not images' do
+      allow(item).to receive(:attachments).and_return([legacy_file('library/attachments/1/regulamin.pdf'),
+                                                       legacy_file('library/attachments/1/okladka.JPG')])
+
+      expect(item.cover_image).to have_attributes(small_url: '/legacy/thumb-okladka.JPG', full_url: '/legacy/okladka.JPG')
+    end
+
+    it 'ignores a legacy image that has no thumbnail' do
+      allow(item).to receive(:attachments).and_return([legacy_file('library/attachments/1/okladka.jpg', thumb_url: nil)])
+
+      expect(item.cover_image).to be_nil
+    end
+
+    it 'prefers a scan over legacy images' do
+      scan = create(:library_scan, item: item)
+      allow(item).to receive(:attachments).and_return([legacy_file('library/attachments/1/okladka.jpg')])
+
+      expect(item.cover_image.full_url).to eq(scan.image.url)
+    end
+  end
+
   describe '.frequent_countries' do
     let(:defaults) { %w[Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania Słowenia] }
 

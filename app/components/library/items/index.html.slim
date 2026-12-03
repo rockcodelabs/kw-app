@@ -22,14 +22,16 @@
             .large-4.columns
               = f.label :title_or_description_or_autors_cont, 'Wyszukaj po tytule'
               = f.search_field :title_or_description_cont
-            .large-2.columns
+            .large-3.columns
               = f.label :authors_name_cont, 'Autor'
               = f.search_field :authors_name_cont
-            .large-2.columns
-              br
+            .large-3.columns
+              = label_tag 'q_with_country', 'Kraj'
+              = select_tag 'q[with_country]', options_for_select(@country_options.map { |name, count| [Library::CountryFlag.option_label(name, count), name] }, params.dig(:q, :with_country)), include_blank: 'Wszystkie kraje', id: 'q_with_country'
+          .row
+            .large-2.large-offset-8.columns
               = link_to 'Regulamin', '/biblioteka/regulamin', class: 'button expanded alert'
             .large-2.columns
-              br
               = f.submit 'Szukaj', class: 'button expanded'
 
   .row
@@ -37,6 +39,7 @@
       table.stack
         thead
           tr
+            th width='80px'
             th width='110px' Typ
             th width='90px'
               = sort_link(@q, :item_id, 'Numer', default_order: :desc)
@@ -53,11 +56,16 @@
         tbody
           - @items.each do |item|
             tr
+              td.text-center
+                = render 'library/items/cover', item: item
               td
                 = I18n.t item.doc_type
               td.text-center
                 = item.item_id
               td
+                - if item.countries.any?
+                  = render 'library/items/flags', countries: item.countries
+                  |  
                 = link_to item.title, ksiazka_path(item.slug)
               td
                 - if item.authors.any?

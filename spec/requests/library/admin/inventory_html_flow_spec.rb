@@ -7,6 +7,16 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
   before { sign_in librarian }
 
+  # The text a sighted person reads: no visually hidden text, no collapsed details content, no [hidden] nodes.
+  def visible_text(node)
+    copy = Nokogiri::HTML(node.to_html).at_css('body')
+    copy.css('script, style, noscript, [hidden], .library-visually-hidden').each(&:remove)
+    copy.css('details:not([open])').each do |details|
+      details.children.reject { |child| child.name == 'summary' }.each(&:remove)
+    end
+    copy.text.gsub(/\s+/, ' ').strip
+  end
+
   describe 'round start and navigation' do
     it 'renders a start form when no round is open' do
       get admin_inventories_path
@@ -52,6 +62,32 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       expect(response.body).to include('enterkeyhint="search"')
       expect(response.body).to include(lookup_admin_inventory_path(inventory))
     end
+
+    it 'keeps the lookup heading and label for screen readers only' do
+      inventory = create(:library_inventory)
+      get admin_inventory_path(inventory)
+
+      page = Nokogiri::HTML(response.body)
+      heading = page.at_css('#lookup-heading')
+      expect(heading.text).to eq('Znajdź książkę')
+      expect(heading['class']).to include('library-visually-hidden')
+      expect(page.at_css('section.library-lookup')['aria-labelledby']).to eq('lookup-heading')
+      label = page.at_css('label[for="number"]')
+      expect(label.text).to eq('Numer biblioteczny')
+      expect(label['class']).to include('library-visually-hidden')
+      field = page.at_css('form[method="get"] input#number')
+      expect(field['placeholder']).to eq('Numer')
+      expect(field['autofocus']).to be_present
+      expect(page.at_css('form[method="get"] input[type="submit"][value="Szukaj"]')).to be_present
+      expect(visible_text(page.at_css('.library-lookup'))).to eq('')
+    end
+
+    it 'has none of the explanatory sentences' do
+      get admin_inventory_path(create(:library_inventory))
+
+      expect(response.body).not_to include('Wpisz numer z etykiety', 'Samo wyszukanie nie oznacza', 'Runda w toku',
+                                           'Nie masz numeru?')
+    end
   end
 
   describe 'side-effect-free lookup' do
@@ -73,16 +109,22 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Nie znaleziono książki o numerze 999')
+      expect(response.body).not_to include('Sprawdź numer, poszukaj książki po tytule')
       expect(Library::InventoryCheckRecord.count).to eq(0)
 
       page = Nokogiri::HTML(response.body)
+      expect(page.at_css('.library-callout[role="status"]').text.strip).to eq('Nie znaleziono książki o numerze 999')
       details = page.at_css('details[open]')
       expect(details.at_css('summary').text).to eq('Szukaj po tytule')
       form = details.at_css("form[action='#{lookup_admin_inventory_path(inventory)}'][method='get']")
-      expect(form.at_css('label[for="title"]').text).to eq('Tytuł lub autor')
+      label = form.at_css('label[for="title"]')
+      expect(label.text).to eq('Tytuł lub autor')
+      expect(label['class']).to include('library-visually-hidden')
       field = form.at_css('input[type="text"][name="title"]')
       expect(field['inputmode']).to eq('text')
       expect(field['enterkeyhint']).to eq('search')
+      expect(field['placeholder']).to eq('Tytuł lub autor')
+      expect(visible_text(form.at_css('button[type="submit"]'))).to eq('Szukaj')
 
       new_book_links = 'a[normalize-space()="Nowa książka"]'
       expect(details.xpath("following::#{new_book_links}").map { |link| link['href'] })
@@ -98,6 +140,10 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('Pierwszy kandydat', 'Drugi kandydat')
+      expect(response.body).to include('Ten numer ma kilka książek')
+      expect(response.body).not_to include('Wybierz książkę, którą masz w ręce')
+      expect(Nokogiri::HTML(response.body).css('a.library-candidate').map { |link| link.text.strip })
+        .to eq(["Pierwszy kandydat · rekord #{first.id}", "Drugi kandydat · rekord #{second.id}"])
       expect(response.body).to include(
         ERB::Util.html_escape(lookup_admin_inventory_path(inventory, number: 302, selected_item_id: first.id)),
         ERB::Util.html_escape(lookup_admin_inventory_path(inventory, number: 302, selected_item_id: second.id))
@@ -169,7 +215,27 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
       get admin_inventory_path(inventory)
 
-      expect(page.css('#recent-checks-heading ~ ul li').size).to eq(3)
+      expect(page.css('details.library-recent-checks li').size).to eq(3)
+    end
+
+    it 'collapses the recent checks into a details without the open attribute' do
+      create_list(:library_inventory_check, 2, inventory: inventory)
+
+      get admin_inventory_path(inventory)
+
+      details = page.at_css('details.library-recent-checks')
+      expect(details).to be_present
+      expect(details['class'].split).to include('library-details')
+      expect(details.has_attribute?('open')).to be(false)
+      expect(details.at_css('summary').text).to eq('Ostatnio znalezione (2)')
+      expect(visible_text(page.at_css('main, body'))).not_to include('Library item')
+    end
+
+    it 'renders no recent checks block when nothing was found yet' do
+      get admin_inventory_path(inventory)
+
+      expect(page.at_css('details.library-recent-checks')).to be_nil
+      expect(response.body).not_to include('Ostatnio znalezione')
     end
 
     it 'offers a collapsed title search and the new-book link when no lookup was made' do
@@ -177,11 +243,12 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
       details = page.at_css('details')
       expect(details['open']).to be_nil
-      expect(details.at_css('summary').text).to eq('Nie masz numeru? Szukaj po tytule')
+      expect(details.at_css('summary').text).to eq('Szukaj po tytule')
+      expect(page.css('details').size).to eq(1)
       expect(details.at_css('input[name="title"]')).to be_present
       expect(page.at_xpath('//a[normalize-space()="Nowa książka"]')['href'])
         .to eq(admin_inventory_path(inventory, new_item: 1))
-      expect(response.body).not_to include('Dodaj książkę bez etykiety')
+      expect(response.body).not_to include('Dodaj książkę bez etykiety', 'Nie masz numeru?')
       expect(page.at_css('.library-sticky-bar')).to be_nil
     end
 
@@ -189,6 +256,17 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       get admin_inventory_path(inventory, new_item: 1)
 
       expect(response.body).to include('Dodaj nową książkę')
+    end
+
+    it 'keeps the new-book form free of explanatory paragraphs' do
+      get admin_inventory_path(inventory, new_item: 1)
+
+      form_card = page.at_css('section[aria-labelledby="new-item-heading"]')
+      expect(response.body).not_to include('Numer zostanie przydzielony automatycznie')
+      expect(form_card.css('p.library-muted')).to be_empty
+      expect(form_card.css('.library-field').first.at_css('input[name="item[title]"]')).to be_present
+      expect(form_card.at_css('select[name="item[doc_type]"]')).to be_present
+      expect(form_card.at_css('input[type="submit"]')['value']).to eq('Dodaj i oznacz jako znalezioną')
     end
   end
 
@@ -204,11 +282,41 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       get lookup_admin_inventory_path(inventory), params: { number: item.item_id, selected_item_id: item.id }
     end
 
-    it 'shows the compact book card with the item state' do
+    it 'shows the compact book card with the title only for a plain book on the shelf' do
       open_book
 
       card = page.at_css('.library-book-card')
-      expect(card.text).to include('Numer 123', 'Tatry zimą', 'Na miejscu')
+      expect(card.at_css('h2').text).to eq('Tatry zimą')
+      expect(card.css('.library-badge')).to be_empty
+      expect(card.text).not_to include('Numer 123', 'Na miejscu', 'Książka', 'Zdjęcia:')
+      expect(page.at_css('.library-label-block__value').text).to eq('#123')
+    end
+
+    it 'shows the authors, publisher and year line under the title' do
+      item.update!(publisher: 'Sklepik', publishment_at: Date.new(1999, 5, 1))
+
+      open_book
+
+      expect(page.at_css('.library-book-card__details').text).to eq('Sklepik · 1999')
+    end
+
+    it 'shows badges only for non-default states' do
+      item.update!(doc_type: 'guide', reading_room: true)
+      create(:library_item_reservation, item: item)
+
+      open_book
+
+      badges = page.css('.library-book-card .library-badge')
+      expect(badges.map(&:text)).to eq(%w[Przewodnik Wypożyczona Czytelnia])
+      expect(badges.map { |badge| badge['class'] }[1]).to include('library-badge--warning')
+    end
+
+    it 'labels a magazine and never shows a Książka type badge' do
+      item.update!(doc_type: 'magazine')
+
+      open_book
+
+      expect(page.css('.library-book-card .library-badge').map(&:text)).to eq(%w[Czasopismo])
     end
 
     it 'does not autofocus the number field on a found book' do
@@ -223,7 +331,7 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       open_book
 
       expect(tiles.size).to eq(4) # two key tiles + the two optional add tiles
-      { cover_tile => 'cover', contents_tile => 'contents' }.each do |tile, kind|
+      { cover_tile => ['cover', 'Okładka'], contents_tile => ['contents', 'Spis treści'] }.each do |tile, (kind, title)|
         form = tile.at_css('form')
         expect(form['action']).to eq(admin_inventory_item_scans_path(inventory, item.id))
         expect(form['method']).to eq('post')
@@ -237,9 +345,23 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         file = form.at_css('input[type="file"][name="scan[image]"]')
         expect(file['accept']).to eq('image/*')
         expect(file['capture']).to eq('environment')
-        expect(form.at_css("label[for='#{file['id']}']").text).to include('Dodaj zdjęcie', '📷')
+        label = form.at_css("label[for='#{file['id']}']")
+        expect(label.at_css('.library-photo-tile__icon')['aria-hidden']).to eq('true')
+        expect(label.at_css('.library-photo-tile__action').text).to eq('Dodaj')
+        expect(visible_text(label)).to eq('📷Dodaj')
+        expect(label.at_css('.library-visually-hidden').text).to eq(" - #{title}")
         expect(form.at_css('noscript').to_html).to include('Zapisz zdjęcie')
       end
+    end
+
+    it 'keeps the photos card title for screen readers only and the tile titles visible' do
+      open_book
+
+      heading = page.at_css('#book-photos-heading')
+      expect(heading.text).to eq('Zdjęcia')
+      expect(heading['class']).to include('library-visually-hidden')
+      expect(cover_tile.at_css('h3')['class']).not_to include('library-visually-hidden')
+      expect(contents_tile.at_css('h3')['class']).not_to include('library-visually-hidden')
     end
 
     it 'shows the existing cover with a replace form and keeps contents empty' do
@@ -254,7 +376,8 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       expect(form.at_css('input[name="scan[kind]"]')).to be_nil
       expect(form.at_css('input[type="file"]')['capture']).to eq('environment')
       expect(form.at_css('label img')['src']).to eq(cover.image.url(:thumb))
-      expect(form.at_css('label').text).to include('Zmień zdjęcie')
+      expect(form.at_css('label .library-photo-tile__action').text).to eq('Zmień')
+      expect(form.at_css('label .library-visually-hidden').text).to eq(' - Okładka')
 
       expect(contents_tile.at_css('input[name="scan[kind]"]')['value']).to eq('contents')
       expect(contents_tile.at_css('form')['action']).to eq(admin_inventory_item_scans_path(inventory, item.id))
@@ -313,18 +436,20 @@ RSpec.describe 'Library inventory phone flow', type: :request do
 
         open_book
 
+        expect(visible_text(more.at_css('summary'))).to eq('Więcej')
         expect(more.at_css('summary').text).to eq('Więcej zdjęć (opcjonalnie)')
         expect(more.has_attribute?('open')).to be(false)
         expect(more.css('.library-extra-scan')).to be_empty
-        expect(more.at_css('.library-more-photos__counter').text).to eq('Zdjęcia: 2/5')
         expect(page.css('section.library-photo-tile').size).to eq(4)
       end
 
-      it 'is collapsed with no photos at all and shows the 0/5 counter' do
+      it 'is collapsed with no photos at all and has no counter paragraph' do
         open_book
 
         expect(more.has_attribute?('open')).to be(false)
-        expect(more.at_css('.library-more-photos__counter').text).to eq('Zdjęcia: 0/5')
+        expect(more.at_css('.library-more-photos__counter')).to be_nil
+        expect(more.text).not_to include('Zdjęcia: ')
+        expect(page.at_xpath('//a[normalize-space()="Wszystkie zdjęcia (0/5)"]')).to be_present
       end
 
       it 'offers Mapa and Inne camera tiles that always create a new scan and return to the book' do
@@ -347,7 +472,7 @@ RSpec.describe 'Library inventory phone flow', type: :request do
           expect(file['capture']).to eq('environment')
           expect(file['required']).to be_present
           expect(file['id']).to eq("scan-add-#{kind}")
-          expect(form.at_css("label[for='#{file['id']}']").text).to include('Dodaj zdjęcie', '📷')
+          expect(form.at_css("label[for='#{file['id']}'] .library-photo-tile__action").text).to eq('Dodaj')
           expect(form.at_css('noscript').to_html).to include('Zapisz zdjęcie')
         end
         ids = page.css('[id]').map { |node| node['id'] }
@@ -379,17 +504,15 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         expect(extras.map { |extra| extra.at_css('.library-extra-scan__kind').text }).to eq(['Spis treści', 'Mapa'])
         expect(extras.map { |extra| extra.at_css('img')['src'] }).to eq([extra_contents, map].map { |scan| scan.image.url(:thumb) })
         expect(extras.map { |extra| extra.at_css('img')['alt'] }).to all(include('dodatkowe zdjęcie'))
-        expect(more.at_css('.library-more-photos__counter').text).to eq('Zdjęcia: 4/5')
         expect(add_tiles.size).to eq(2)
       end
 
-      it 'keeps the add tiles and the counter while below the limit' do
+      it 'keeps the add tiles while below the limit' do
         create(:library_scan, kind: :map, item: item)
 
         open_book
 
         expect(more.has_attribute?('open')).to be(true)
-        expect(more.at_css('.library-more-photos__counter').text).to eq('Zdjęcia: 1/5')
         expect(add_tiles.size).to eq(2)
         expect(more.text).not_to include(limit_text)
       end
@@ -402,7 +525,6 @@ RSpec.describe 'Library inventory phone flow', type: :request do
         open_book
 
         expect(more.has_attribute?('open')).to be(true)
-        expect(more.at_css('.library-more-photos__counter').text).to eq('Zdjęcia: 5/5')
         expect(more.at_css('.library-callout').text).to include(limit_text)
         expect(add_tiles).to be_empty
         expect(more.css('.library-extra-scan').size).to eq(3)
@@ -463,14 +585,18 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       expect(response.body).not_to include(close_admin_inventory_path(inventory))
     end
 
-    it 'confirms a check with a compact card and an empty focused number field' do
+    it 'confirms a check with one short line and an empty focused number field' do
       post admin_inventory_checks_path(inventory), params: { number: item.item_id, selected_item_id: item.id }
       follow_redirect!
 
       card = page.at_css('.library-success-card')
-      expect(card.text).to include('Oznaczono jako znalezioną', '#123 · Tatry zimą')
-      expect(card.at_xpath('.//a[normalize-space()="Zdjęcia"]')['href'])
-        .to eq(admin_inventory_item_scans_path(inventory, item.id))
+      expect(card['role']).to eq('status')
+      expect(visible_text(card)).to eq('✓ #123 · Tatry zimą')
+      heading = card.at_css('h2')
+      expect(heading.text).to eq('Oznaczono jako znalezioną')
+      expect(heading['class']).to include('library-visually-hidden')
+      expect(card.at_xpath('.//a')).to be_nil
+      expect(card.text).not_to include('Zdjęcia')
       field = page.at_css('input#number')
       expect(field['autofocus']).to be_present
       expect(field['value']).to be_blank
@@ -568,7 +694,8 @@ RSpec.describe 'Library inventory phone flow', type: :request do
       item = Library::ItemRecord.last
       page = Nokogiri::HTML(response.body)
       expect(response.body).to include('Dodano i oznaczono nową książkę')
-      expect(page.at_css('.library-book-card').text).to include("Numer #{item.item_id}", 'Nowa książka')
+      expect(page.at_css('.library-book-card').text).to include('Nowa książka')
+      expect(page.at_css('.library-label-block__value').text).to eq("##{item.item_id}")
       expect(page.at_xpath('//button[normalize-space()="Drukuj numer"]')).to be_present
       expect(page.at_css('.library-success-card')).to be_nil
       expect(response.body).not_to include('Etykieta niewydrukowana')

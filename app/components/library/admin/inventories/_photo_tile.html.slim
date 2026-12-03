@@ -20,10 +20,10 @@ section aria-labelledby="#{input_id}-heading" class=tile_class
         = form.label :image, for: input_id, class: scan ? 'library-photo-tile__label library-photo-tile__label--filled' : 'library-photo-tile__label'
           - if scan
             = image_tag scan.image.url(:thumb), alt: "#{label} - aktualne zdjęcie", class: 'library-photo-tile__image'
-            span.library-photo-tile__action Zmień zdjęcie
+            span.library-photo-tile__action Zmień
           - else
             span.library-photo-tile__icon aria-hidden="true" 📷
-            span.library-photo-tile__action Dodaj zdjęcie
+            span.library-photo-tile__action Dodaj
           span.library-visually-hidden= " - #{label}"
         = form.file_field :image, id: input_id, accept: 'image/*', capture: 'environment', required: true
       small.library-photo-tile__status role="status" data-scan-status="true"

@@ -40,7 +40,16 @@ RSpec.describe 'Library item labels', type: :request do
       expect(status).to be_present
       hint = section.at_css('p[data-printer-unsupported]')
       expect(hint.has_attribute?('hidden')).to be(true)
-      expect(hint.text).to include('Bluefy', 'NIIMBOT')
+      expect(hint.text).to eq('Druk wymaga przeglądarki Bluefy (iPhone) lub Chrome.')
+    end
+
+    it 'has none of the explanatory hints' do
+      open_book
+
+      expect(response.body).not_to include('Pierwsze drukowanie', 'Wybierz kraj poniżej', 'jeśli etykieta wychodzi',
+                                           'NIIMBOT', 'pobrać PNG')
+      expect(section.css('.library-muted')).to be_empty
+      expect(section.at_css('[aria-describedby]')).to be_nil
     end
 
     it 'keeps the flip checkbox inside a collapsed Ustawienia druku details' do
@@ -50,14 +59,17 @@ RSpec.describe 'Library item labels', type: :request do
       expect(details['open']).to be_nil
       expect(details.at_css('summary').text).to eq('Ustawienia druku')
       flip = details.at_css('label > input[type="checkbox"][data-printer-flip]')
-      expect(flip.parent.text.strip).to eq('Odwróć kierunek wydruku (jeśli etykieta wychodzi do góry nogami)')
+      expect(flip.parent.text.strip).to eq('Odwróć kierunek wydruku')
+      expect(details.children.select(&:element?).map(&:name)).to eq(%w[summary label])
       expect(section.css('[data-printer-flip]').size).to eq(1)
     end
 
-    it 'has two blocks: Numer and Kraj' do
+    it 'has two blocks: Numer and Kraj, titled for screen readers only' do
       open_book
 
-      expect(section.css('.library-label-block h3').map(&:text)).to eq(%w[Numer Kraj])
+      titles = section.css('.library-label-block h3')
+      expect(titles.map(&:text)).to eq(%w[Numer Kraj])
+      expect(titles.map { |title| title['class'] }).to all(include('library-visually-hidden'))
     end
 
     describe 'Numer block' do
@@ -86,7 +98,7 @@ RSpec.describe 'Library item labels', type: :request do
     end
 
     describe 'Kraj block' do
-      it 'renders a disabled print button with a hint when the book has no country' do
+      it 'renders a disabled print button without a hint when the book has no country' do
         open_book
 
         country = block('Kraj')
@@ -95,7 +107,7 @@ RSpec.describe 'Library item labels', type: :request do
         expect(button.has_attribute?('disabled')).to be(true)
         expect(button['data-print-job']).to be_nil
         expect(button['data-print-all']).to be_nil
-        expect(country.at_css("##{button['aria-describedby']}").text).to eq('Wybierz kraj poniżej')
+        expect(country.at_css('small, .library-muted')).to be_nil
         expect(country.css('form')).to be_empty
       end
 
@@ -175,6 +187,33 @@ RSpec.describe 'Library item labels', type: :request do
 
     describe 'country picker' do
       let(:picker) { section.at_css('form.library-country-picker') }
+      let(:picker_details) { section.at_css('details.library-country-details') }
+
+      it 'is a library-details block titled Dodaj kraj that holds the picker form' do
+        open_book
+
+        expect(picker_details['class'].split).to include('library-details')
+        expect(picker_details.at_css('summary').text).to eq('Dodaj kraj')
+        expect(picker_details.at_css('form.library-country-picker')).to be_present
+        expect(section.css('fieldset, legend')).to be_empty
+      end
+
+      it 'is open when the book has no country' do
+        open_book
+
+        expect(picker_details.has_attribute?('open')).to be(true)
+        expect(picker_details.css('.library-country-chips button').size).to eq(10)
+      end
+
+      it 'is collapsed when the book already has a country' do
+        item.update_columns(countries: ['Polska'])
+
+        open_book
+
+        expect(picker_details.has_attribute?('open')).to be(false)
+        expect(picker_details.at_css('summary').text).to eq('Dodaj kraj')
+        expect(picker_details.css('.library-country-chips button')).not_to be_empty
+      end
 
       it 'is one PATCH form back to the book with one chip per frequent country' do
         open_book
@@ -220,7 +259,9 @@ RSpec.describe 'Library item labels', type: :request do
         expect(details['open']).to be_nil
         expect(details.at_css('summary').text).to eq('Inny kraj')
         select = details.at_css('select[name="country[]"]')
-        expect(details.at_css("label[for='#{select['id']}']").text).to eq('Wybierz z listy')
+        label = details.at_css("label[for='#{select['id']}']")
+        expect(label.text).to eq('Wybierz z listy')
+        expect(label['class']).to include('library-visually-hidden')
         options = select.css('option')
         expect(options.first.text).to eq('Wybierz kraj')
         expect(options.first['value']).to eq('')

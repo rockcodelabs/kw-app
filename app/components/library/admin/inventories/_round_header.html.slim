@@ -1,8 +1,4 @@
 section.library-card.library-round-header aria-labelledby="round-heading"
-  .library-round-header__top
-    div
-      p.library-card__eyebrow Runda w toku
-      h1#round-heading= inventory.name
-    .library-round-header__side
-      span.library-badge.library-badge--success= "Dziś: #{today_count}"
-      = link_to 'Raport', report_admin_inventory_path(inventory), class: 'library-button library-button--secondary'
+  h1#round-heading= inventory.name
+  span.library-badge.library-badge--success= "Dziś: #{today_count}"
+  = link_to 'Raport', report_admin_inventory_path(inventory), class: 'library-button library-button--secondary'

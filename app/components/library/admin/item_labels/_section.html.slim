@@ -12,23 +12,22 @@
 section.library-card.library-labels data-label-printer=true aria-labelledby="book-labels-heading"
   h2#book-labels-heading.library-card__title Etykiety
   p.library-printer-status data-printer-status=true role="status" aria-live="polite"
-  p data-printer-unsupported=true hidden=true class="library-callout library-callout--warning" Ta przeglądarka nie obsługuje Bluetooth. Na iPhonie otwórz tę stronę w przeglądarce Bluefy (w Safari druk bezpośredni nie działa). Możesz też pobrać PNG i wydrukować z aplikacji NIIMBOT.
+  p data-printer-unsupported=true hidden=true class="library-callout library-callout--warning" Druk wymaga przeglądarki Bluefy (iPhone) lub Chrome.
 
   details.library-details.library-print-settings
     summary Ustawienia druku
     label.library-printer-flip
       input type="checkbox" data-printer-flip=true
-      span Odwróć kierunek wydruku (jeśli etykieta wychodzi do góry nogami)
-    small.library-muted Pierwsze drukowanie: włącz drukarkę, zamknij aplikację NIIMBOT i wybierz drukarkę z listy.
+      span Odwróć kierunek wydruku
 
   .library-label-blocks
     .library-label-block
-      h3.library-label-block__title Numer
+      h3.library-visually-hidden Numer
       p.library-label-block__value= "##{number}"
       button.library-button.library-button--primary-large.library-button--block type="button" data-print-job=true data-job=number_job.to_json Drukuj numer
 
     .library-label-block
-      h3.library-label-block__title Kraj
+      h3.library-visually-hidden Kraj
       .library-label-block__value
         - countries.each do |country|
           - code = Library::Label::Flags.code(country) || country
@@ -40,22 +39,22 @@ section.library-card.library-labels data-label-printer=true aria-labelledby="boo
       - elsif country_jobs.size > 1
         button.library-button.library-button--primary-large.library-button--block type="button" data-print-all=true data-jobs=country_jobs.to_json Drukuj kraj
       - else
-        button.library-button.library-button--primary-large.library-button--block type="button" disabled=true aria-describedby="book-country-hint" Drukuj kraj
-        small#book-country-hint.library-muted Wybierz kraj poniżej
+        button.library-button.library-button--primary-large.library-button--block type="button" disabled=true Drukuj kraj
 
-  = form_with url: label_path, method: :patch, local: true, class: 'library-country-picker' do
-    = hidden_field_tag :return_to, 'book', id: nil
-    fieldset.library-fieldset
-      legend.library-fieldset__legend Dodaj kraj
-      - if chip_countries.any?
-        .library-country-chips
-          - chip_countries.each do |country|
-            button.library-button.library-button--secondary type="submit" name="country[]" value=country
-              = country
-      - if other_countries.any?
-        details.library-details.library-other-country
-          summary Inny kraj
-          .library-field
-            label for="book-other-country" Wybierz z listy
-            = select_tag 'country[]', options_for_select(other_countries), include_blank: 'Wybierz kraj', id: 'book-other-country'
-          = submit_tag 'Dodaj', name: nil, class: 'library-button library-button--secondary', id: 'book-other-country-submit'
+  - if chip_countries.any? || other_countries.any?
+    details.library-details.library-country-details open=countries.empty?
+      summary Dodaj kraj
+      = form_with url: label_path, method: :patch, local: true, class: 'library-country-picker' do
+        = hidden_field_tag :return_to, 'book', id: nil
+        - if chip_countries.any?
+          .library-country-chips
+            - chip_countries.each do |country|
+              button.library-button.library-button--secondary type="submit" name="country[]" value=country
+                = country
+        - if other_countries.any?
+          details.library-details.library-other-country
+            summary Inny kraj
+            .library-field
+              label.library-visually-hidden for="book-other-country" Wybierz z listy
+              = select_tag 'country[]', options_for_select(other_countries), include_blank: 'Wybierz kraj', id: 'book-other-country'
+            = submit_tag 'Dodaj', name: nil, class: 'library-button library-button--secondary', id: 'book-other-country-submit'

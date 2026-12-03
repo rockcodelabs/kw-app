@@ -10,20 +10,22 @@
   = render 'library/admin/item_labels/section', item: item, inventory: inventory, frequent_countries: @frequent_countries
 
   section.library-card aria-labelledby="book-photos-heading"
-    h2#book-photos-heading.library-card__title Zdjęcia
+    h2#book-photos-heading.library-visually-hidden Zdjęcia
     .library-photo-tiles
       = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'cover', label: 'Okładka'
       = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'contents', label: 'Spis treści'
 
     details.library-details.library-more-photos open=extra_scans.any?
-      summary Więcej zdjęć (opcjonalnie)
+      summary
+        | Więcej
+        span.library-visually-hidden= ' zdjęć (opcjonalnie)'
       - if extra_scans.any?
         ul.library-extra-scans
           - extra_scans.each do |scan|
             li.library-extra-scan
               = image_tag scan.image.url(:thumb), alt: "#{kind_labels.fetch(scan.kind)} - dodatkowe zdjęcie", class: 'library-extra-scan__image'
               span.library-extra-scan__kind= kind_labels.fetch(scan.kind)
-      p.library-muted.library-more-photos__counter= "Zdjęcia: #{scans.size}/#{limit}"
+
       - if scans.size < limit
         .library-photo-tiles
           = render 'library/admin/inventories/photo_tile', inventory: inventory, item: item, scans: scans, kind: 'map', label: 'Mapa', mode: :add

@@ -1,19 +1,20 @@
-- document_types = { 'book' => 'Książka', 'magazine' => 'Czasopismo', 'guide' => 'Przewodnik' }
+- document_types = { 'magazine' => 'Czasopismo', 'guide' => 'Przewodnik' }
 - details = [item.authors.map(&:name).join(', ').presence, item.publisher.presence, item.publishment_at&.year].compact
+- type_label = document_types[item.doc_type]
 
 article.library-card.library-book-card aria-labelledby="item-#{item.id}-title"
-  p.library-card__eyebrow= "Numer #{item.item_id}"
   h2.library-card__title id="item-#{item.id}-title"= item.title
   - if item.original_title.present?
     p.library-muted= item.original_title
 
-  .library-card__meta
-    span.library-badge= document_types.fetch(item.doc_type, 'Inny typ')
-    span class="library-badge #{item.on_place? ? 'library-badge--success' : 'library-badge--warning'}"
-      = item.on_place? ? 'Na miejscu' : 'Wypożyczona'
-    - if item.reading_room?
-      span.library-badge Czytelnia
-    span.library-badge= "Zdjęcia: #{item.scans.size}/#{Library::ScanRecord::MAX_PER_ITEM}"
+  - if type_label || !item.on_place? || item.reading_room?
+    .library-card__meta
+      - if type_label
+        span.library-badge= type_label
+      - unless item.on_place?
+        span.library-badge.library-badge--warning Wypożyczona
+      - if item.reading_room?
+        span.library-badge Czytelnia
 
   - if details.any?
     p.library-muted.library-book-card__details= details.join(' · ')

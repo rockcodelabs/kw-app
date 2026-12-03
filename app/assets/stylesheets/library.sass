@@ -319,26 +319,37 @@ a
   padding-left: 1.25rem
 
 .library-round-header
-  display: grid
-  gap: 1rem
-  margin-bottom: 1rem
-
-.library-round-header__top
   display: flex
-  flex-wrap: wrap
-  align-items: center
-  justify-content: space-between
-  gap: .75rem
-
-  h1
-    margin: 0
-    font-size: clamp(1.3rem, 5vw, 1.8rem)
-
-.library-round-header__side
-  display: flex
-  flex-wrap: wrap
   align-items: center
   gap: .6rem
+
+  h1
+    flex: 1 1 auto
+    min-width: 0
+    margin: 0
+    font-size: 1.15rem
+    line-height: 1.25
+    overflow-wrap: anywhere
+
+  .library-badge
+    flex: 0 0 auto
+
+  .library-button
+    flex: 0 0 auto
+    min-height: 2.75rem
+    padding: .4rem .85rem
+
+.library-search-row
+  display: flex
+  align-items: stretch
+  gap: .6rem
+
+  .library-field
+    flex: 1 1 auto
+    min-width: 0
+
+  .library-button
+    flex: 0 0 auto
 
 .library-visually-hidden
   position: absolute
@@ -361,8 +372,8 @@ a
 .library-photo-tiles
   display: grid
   grid-template-columns: 1fr
-  gap: .75rem
-  margin-bottom: 1rem
+  gap: .6rem
+  margin-bottom: .75rem
 
 .library-photo-tile
   min-width: 0
@@ -381,8 +392,8 @@ a
   align-items: center
   justify-content: center
   gap: .35rem
-  min-height: 9rem
-  padding: .75rem
+  min-height: 8rem
+  padding: .6rem
   color: $accent-dark
   background: #f7faf8
   border: 2px dashed #7fa99d
@@ -415,13 +426,10 @@ a
     display: none
 
 .library-photo-tile--add .library-photo-tile__label
-  min-height: 6.5rem
+  min-height: 6rem
 
 .library-more-photos
-  margin: 1rem 0
-
-.library-more-photos__counter
-  margin: 0 0 .75rem
+  margin: .75rem 0
 
 .library-extra-scans
   display: flex
@@ -466,7 +474,7 @@ a
 
 .library-book-screen__ai
   gap: .4rem
-  margin-top: 1rem
+  margin-top: .75rem
 
 .library-sticky-bar
   position: sticky
@@ -518,6 +526,43 @@ a
 
   summary
     color: $danger
+
+// Working screen (lookup / book): tighter spacing, and a +/- marker on every collapsible block (a flex summary
+// loses the browser's own triangle). The summary stays at least 2.75rem (44px) tall as a tap target.
+.library-working
+  .library-card
+    margin-bottom: .75rem
+    padding: .85rem
+
+  .library-card__title
+    margin-bottom: .35rem
+    font-size: 1.15rem
+
+  .library-card__meta
+    margin: .5rem 0
+
+  .library-card--success,
+  .library-round-header
+    padding: .5rem .85rem
+
+  .library-callout
+    margin-bottom: .75rem
+
+  .library-details
+    margin-bottom: .75rem
+
+    summary
+      min-height: 2.75rem
+
+      &::after
+        content: "+"
+        margin-left: auto
+        padding-left: .75rem
+        font-size: 1.4rem
+        line-height: 1
+
+    &[open] > summary::after
+      content: "\2212"
 
 .library-title-result
   display: flex
@@ -607,20 +652,6 @@ a
 .library-muted
   color: $muted
 
-.library-fieldset
-  display: grid
-  gap: .75rem
-  min-width: 0
-  margin: 0 0 .75rem
-  padding: 0
-  border: 0
-
-.library-fieldset__legend
-  margin-bottom: .5rem
-  padding: 0
-  font-size: 1.15rem
-  font-weight: 750
-
 .library-printer-status
   min-height: 3rem
   margin: 0 0 .75rem
@@ -650,13 +681,6 @@ a
 
   .library-button--primary-large
     font-size: 1.15rem
-
-.library-label-block__title
-  margin: 0
-  color: $muted
-  font-size: .82rem
-  letter-spacing: .04em
-  text-transform: uppercase
 
 .library-label-block__value
   display: flex

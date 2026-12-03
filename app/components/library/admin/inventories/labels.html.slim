@@ -1,6 +1,19 @@
 - content_for :title, "Do wydruku - #{@inventory.name}"
 - back_path = @inventory.in_progress? ? admin_inventory_path(@inventory) : report_admin_inventory_path(@inventory)
+
 - back_text = @inventory.in_progress? ? 'Wróć do pracy' : 'Wróć do raportu'
+- item_jobs = {}
+- @items.each do |item|
+  - label_path = admin_inventory_item_label_path(@inventory, item.id)
+  - jobs = []
+  - if item.label_needed?
+    - jobs << { png: admin_inventory_item_label_path(@inventory, item.id, format: :png), title: "##{item.item_id} #{item.title}", mark: { url: label_path, params: { printed: 'label', return_to: 'list' } } }
+  - if item.flag_needed?
+    - flag_jobs = item.countries.select { |country| Library::Label::Flags.supported?(country) }.map { |country| { png: admin_inventory_item_label_path(@inventory, item.id, format: :png, country: country), title: "Flaga: #{country}", mark: nil } }
+    - flag_jobs[-1] = flag_jobs.last.merge(mark: { url: label_path, params: { printed: 'flag', return_to: 'list' } }) if flag_jobs.any?
+    - jobs.concat(flag_jobs)
+  - item_jobs[item.id] = jobs
+- all_jobs = item_jobs.values.flatten(1)
 
 header.library-page-header
   p.library-card__eyebrow= @inventory.name
@@ -12,30 +25,45 @@ header.library-page-header
     h2.library-card__title Wszystko wydrukowane
     p.library-muted Żadna książka nie czeka na etykietę ani flagę.
 
-- @items.each do |item|
-  - label_path = admin_inventory_item_label_path(@inventory, item.id)
-  article.library-card.library-label-item aria-labelledby="label-item-#{item.id}-title"
-    p.library-card__eyebrow= "Numer #{item.item_id}"
-    h2.library-card__title id="label-item-#{item.id}-title"= item.title
-    .library-card__meta
-      - if item.label_needed?
-        span.library-badge.library-badge--warning Brak etykiety
-      - if item.flag_needed?
-        span.library-badge.library-badge--warning= "Flaga: #{item.countries.any? ? item.countries.join(', ') : 'brak kraju'}"
-    .library-actions.library-label-actions
-      = link_to 'Pokaż etykietę', label_path, class: 'library-button library-label-actions__form'
-      - if item.label_needed?
-        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
-          = hidden_field_tag :printed, 'label', id: nil
-          = hidden_field_tag :return_to, 'list', id: nil
-          button.library-button.library-button--secondary.library-button--block type="submit" Wydrukowano
-      - if item.flag_needed? && item.countries.empty?
-        = link_to 'Dodaj kraj', label_path, class: 'library-button library-button--secondary library-label-actions__form'
-      - elsif item.flag_needed?
-        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
-          = hidden_field_tag :printed, 'flag', id: nil
-          = hidden_field_tag :return_to, 'list', id: nil
-          button.library-button.library-button--secondary.library-button--block type="submit" Flaga wydrukowana
+div data-label-printer=true
+  - if all_jobs.any?
+    = render 'library/admin/item_labels/printer_options'
+    .library-print-bar
+      p.library-printer-status data-printer-status=true role="status" aria-live="polite"
+      button.library-button.library-button--primary-large.library-button--block type="button" data-print-all=true data-jobs=all_jobs.to_json Drukuj wszystko (#{all_jobs.size})
+      p.library-muted Pierwsze drukowanie: włącz drukarkę, zamknij aplikację NIIMBOT i wybierz drukarkę z listy.
+
+  - @items.each do |item|
+    - label_path = admin_inventory_item_label_path(@inventory, item.id)
+    - jobs = item_jobs.fetch(item.id)
+    article.library-card.library-label-item aria-labelledby="label-item-#{item.id}-title"
+      p.library-card__eyebrow= "Numer #{item.item_id}"
+      h2.library-card__title id="label-item-#{item.id}-title"= item.title
+      .library-card__meta
+        - if item.label_needed?
+          span.library-badge.library-badge--warning Brak etykiety
+        - if item.flag_needed?
+          span.library-badge.library-badge--warning= "Flaga: #{item.countries.any? ? item.countries.join(', ') : 'brak kraju'}"
+      .library-actions.library-label-actions
+        = link_to 'Pokaż etykietę', label_path, class: 'library-button library-label-actions__form'
+        - if jobs.size == 1
+          button.library-button.library-label-actions__form type="button" data-print-job=jobs.first.to_json aria-label="Drukuj: #{item.title}" Drukuj
+        - elsif jobs.size > 1
+          button.library-button.library-label-actions__form type="button" data-print-all=true data-jobs=jobs.to_json aria-label="Drukuj: #{item.title}" Drukuj
+        - if item.label_needed?
+          = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+            = hidden_field_tag :printed, 'label', id: nil
+            = hidden_field_tag :return_to, 'list', id: nil
+            button.library-button.library-button--secondary.library-button--block type="submit" Wydrukowano
+        - if item.flag_needed? && item.countries.empty?
+          = link_to 'Dodaj kraj', label_path, class: 'library-button library-button--secondary library-label-actions__form'
+        - elsif item.flag_needed?
+          = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+            = hidden_field_tag :printed, 'flag', id: nil
+            = hidden_field_tag :return_to, 'list', id: nil
+            button.library-button.library-button--secondary.library-button--block type="submit" Flaga wydrukowana
 
 .library-actions
   = link_to back_text, back_path, class: 'library-button library-button--secondary library-button--block'
+
+= render 'library/admin/item_labels/printer_scripts'

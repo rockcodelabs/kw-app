@@ -6,78 +6,105 @@
 - state_text = { 'present' => 'Etykieta jest', 'needed' => 'Brak etykiety, do wydruku' }.fetch(@item.label_status, 'Nie sprawdzono')
 - back_path = @inventory.in_progress? && number ? lookup_admin_inventory_path(@inventory, number: number, selected_item_id: @item.id) : labels_admin_inventory_path(@inventory)
 - back_text = @inventory.in_progress? && number ? 'Wróć do książki' : 'Wróć do listy do wydruku'
+- flag_mark = { url: label_path, params: { printed: 'flag', return_to: 'book' } }
+- flag_jobs = flag_countries.map { |country| { png: admin_inventory_item_label_path(@inventory, @item.id, format: :png, country: country), title: "Flaga: #{country}", mark: nil } }
+- single_flag_jobs = flag_jobs.size == 1 && @item.flag_needed? ? [flag_jobs.first.merge(mark: flag_mark)] : flag_jobs
+- batch_flag_jobs = flag_jobs.each_with_index.map { |job, index| index == flag_jobs.size - 1 && @item.flag_needed? ? job.merge(mark: flag_mark) : job }
+- batch_flag_json = batch_flag_jobs.to_json
 - content_for :title, "Etykieta ##{number} - #{@inventory.name}"
 
-section.library-card aria-labelledby="label-heading"
-  p.library-card__eyebrow= @inventory.name
-  h1#label-heading.library-card__title= "Etykieta ##{number}"
-  p
-    strong= @item.title
+div data-label-printer=true
+  section.library-card aria-labelledby="label-heading"
+    p.library-card__eyebrow= @inventory.name
+    h1#label-heading.library-card__title= "Etykieta ##{number}"
+    p
+      strong= @item.title
+
+    - unless number
+      .library-callout.library-callout--warning role="status"
+        strong Ta książka nie ma numeru bibliotecznego
+        p Nie można wygenerować etykiety.
 
   - if number
-    figure.library-label-preview
-      = image_tag png_path, alt: "Podgląd etykiety z numerem #{number} i kodem kreskowym", width: 320, height: 96, class: 'library-label-preview__image'
-      figcaption.library-muted Rozmiar 12 × 40 mm. Wydrukuj z aplikacji NIIMBOT lub w przeglądarce z Bluetooth (Bluefy/Chrome).
-
-    .library-actions
-      = link_to 'Pobierz PNG', png_path, download: "etykieta-#{number}.png", class: 'library-button'
-      = link_to 'Otwórz obraz', png_path, target: '_blank', rel: 'noopener', class: 'library-button library-button--secondary'
-  - else
-    .library-callout.library-callout--warning role="status"
-      strong Ta książka nie ma numeru bibliotecznego
-      p Nie można wygenerować etykiety.
-
-section.library-card aria-labelledby="label-flag-heading"
-  h2#label-flag-heading.library-card__title Flaga kraju
-  p.library-muted Drukarka jest czarno-biała: flaga jest rastrowana, kod kraju obok pomaga odróżnić kolory.
-
-  - flag_countries.each_with_index do |country, index|
-    - flag_png_path = admin_inventory_item_label_path(@inventory, @item.id, format: :png, country: country)
-    - flag_code = Library::Label::Flags.code(country).downcase
-    article.library-flag-card aria-labelledby="label-flag-#{index}-title"
-      h3.library-flag-card__title id="label-flag-#{index}-title"= country
-      = image_tag flag_png_path, alt: "Flaga: #{country}", width: 320, height: 96, class: 'library-flag-preview__image'
+    - label_job = { png: png_path, title: "##{number} #{@item.title}", mark: { url: label_path, params: { printed: 'label', return_to: 'book' } } }
+    section.library-card aria-labelledby="label-printer-heading"
+      h2#label-printer-heading.library-card__title Drukuj na drukarce
+      p.library-printer-status data-printer-status=true role="status" aria-live="polite"
+      = render 'library/admin/item_labels/printer_options'
       .library-actions
-        = link_to 'Pobierz PNG', flag_png_path, download: "flaga-#{flag_code}.png", class: 'library-button', aria: { label: "Pobierz PNG flagi: #{country}" }
-        = link_to 'Otwórz obraz', flag_png_path, target: '_blank', rel: 'noopener', class: 'library-button library-button--secondary', aria: { label: "Otwórz obraz flagi: #{country}" }
+        button.library-button.library-button--primary-large.library-button--block type="button" data-print-job=label_job.to_json Drukuj etykietę
+      p.library-muted Pierwsze drukowanie: włącz drukarkę, zamknij aplikację NIIMBOT i wybierz drukarkę z listy.
 
-  - if countries.empty?
-    .library-callout.library-callout--warning role="status"
-      strong Książka nie ma kraju. Wybierz kraj, aby przygotować flagę.
-    = form_with url: label_path, method: :patch, local: true, class: 'library-form library-flag-country-form' do
-      = hidden_field_tag :flag_needed, '1', id: nil
-      = hidden_field_tag :return_to, 'book', id: nil
-      .library-field
-        label for="label-flag-country" Kraj
-        = select_tag 'country', options_for_select(Library::Catalog::COUNTRIES), include_blank: 'Wybierz kraj', id: 'label-flag-country', required: true
-      button.library-button.library-button--block type="submit" Zapisz kraj i przygotuj flagę
+    section.library-card aria-labelledby="label-image-heading"
+      h2#label-image-heading.library-card__title Obraz etykiety
+      figure.library-label-preview
+        = image_tag png_path, alt: "Podgląd etykiety z numerem #{number} i kodem kreskowym", width: 320, height: 96, class: 'library-label-preview__image'
+        figcaption.library-muted Rozmiar 12 × 40 mm. Wydrukuj z aplikacji NIIMBOT lub w przeglądarce z Bluetooth (Bluefy/Chrome).
 
-  - if @item.flag_needed? && flag_countries.any?
-    .library-actions.library-label-actions
-      = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
-        = hidden_field_tag :printed, 'flag', id: nil
+      .library-actions
+        = link_to 'Pobierz PNG', png_path, download: "etykieta-#{number}.png", class: 'library-button'
+        = link_to 'Otwórz obraz', png_path, target: '_blank', rel: 'noopener', class: 'library-button library-button--secondary'
+
+  section.library-card aria-labelledby="label-flag-heading"
+    h2#label-flag-heading.library-card__title Flaga kraju
+    p.library-muted Drukarka jest czarno-biała: flaga jest rastrowana, kod kraju obok pomaga odróżnić kolory.
+
+    - flag_countries.each_with_index do |country, index|
+      - flag_png_path = admin_inventory_item_label_path(@inventory, @item.id, format: :png, country: country)
+      - flag_code = Library::Label::Flags.code(country).downcase
+      article.library-flag-card aria-labelledby="label-flag-#{index}-title"
+        h3.library-flag-card__title id="label-flag-#{index}-title"= country
+        = image_tag flag_png_path, alt: "Flaga: #{country}", width: 320, height: 96, class: 'library-flag-preview__image'
+        .library-actions
+          - if number
+            button.library-button type="button" data-print-job=single_flag_jobs[index].to_json aria-label="Drukuj flagę: #{country}" Drukuj flagę
+          = link_to 'Pobierz PNG', flag_png_path, download: "flaga-#{flag_code}.png", class: 'library-button library-button--secondary', aria: { label: "Pobierz PNG flagi: #{country}" }
+          = link_to 'Otwórz obraz', flag_png_path, target: '_blank', rel: 'noopener', class: 'library-button library-button--secondary', aria: { label: "Otwórz obraz flagi: #{country}" }
+
+    - if number && flag_jobs.size > 1
+      .library-actions.library-label-actions
+        button.library-button.library-button--block type="button" data-print-all=true data-jobs=batch_flag_json Drukuj wszystkie flagi (#{flag_jobs.size})
+
+    - if countries.empty?
+      .library-callout.library-callout--warning role="status"
+        strong Książka nie ma kraju. Wybierz kraj, aby przygotować flagę.
+      = form_with url: label_path, method: :patch, local: true, class: 'library-form library-flag-country-form' do
         = hidden_field_tag :flag_needed, '1', id: nil
         = hidden_field_tag :return_to, 'book', id: nil
-        button.library-button.library-button--block type="submit" Wydrukowano flagę
+        .library-field
+          label for="label-flag-country" Kraj
+          = select_tag 'country', options_for_select(Library::Catalog::COUNTRIES), include_blank: 'Wybierz kraj', id: 'label-flag-country', required: true
+        button.library-button.library-button--block type="submit" Zapisz kraj i przygotuj flagę
 
-section.library-card aria-labelledby="label-state-heading"
-  h2#label-state-heading.library-card__title Stan etykiety
-  ul.library-label-state
-    li= "Stan: #{state_text}"
-    li= "Flaga do wydruku: #{@item.flag_needed? ? 'tak' : 'nie'}"
-    li= "Ostatni wydruk: #{@item.label_printed_at ? @item.label_printed_at.strftime('%d.%m.%Y %H:%M') : 'brak'}"
+    - if @item.flag_needed? && flag_countries.any?
+      .library-actions.library-label-actions
+        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+          = hidden_field_tag :printed, 'flag', id: nil
+          = hidden_field_tag :flag_needed, '1', id: nil
+          = hidden_field_tag :return_to, 'book', id: nil
+          button.library-button.library-button--block type="submit" Wydrukowano flagę
 
-  - if @item.label_needed? || @item.label_printed_at.nil?
-    .library-actions.library-label-actions
-      = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
-        = hidden_field_tag :printed, 'label', id: nil
-        = hidden_field_tag :return_to, 'book', id: nil
-        button.library-button.library-button--block type="submit" Wydrukowano etykietę
+  section.library-card aria-labelledby="label-state-heading"
+    h2#label-state-heading.library-card__title Stan etykiety
+    ul.library-label-state
+      li= "Stan: #{state_text}"
+      li= "Flaga do wydruku: #{@item.flag_needed? ? 'tak' : 'nie'}"
+      li= "Ostatni wydruk: #{@item.label_printed_at ? @item.label_printed_at.strftime('%d.%m.%Y %H:%M') : 'brak'}"
 
-  = form_with url: label_path, method: :patch, local: true, class: 'library-form library-label-state-form' do
-    = hidden_field_tag :return_to, 'book', id: nil
-    = render 'library/admin/item_labels/state_fields', item: @item, id_prefix: 'label-page', country_select: countries.any?
-    button.library-button.library-button--secondary.library-button--block type="submit" Zapisz stan etykiety
+    - if @item.label_needed? || @item.label_printed_at.nil?
+      .library-actions.library-label-actions
+        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+          = hidden_field_tag :printed, 'label', id: nil
+          = hidden_field_tag :return_to, 'book', id: nil
+          button.library-button.library-button--block type="submit" Wydrukowano etykietę
 
-.library-actions
-  = link_to back_text, back_path, class: 'library-button library-button--secondary library-button--block'
+    = form_with url: label_path, method: :patch, local: true, class: 'library-form library-label-state-form' do
+      = hidden_field_tag :return_to, 'book', id: nil
+      = render 'library/admin/item_labels/state_fields', item: @item, id_prefix: 'label-page', country_select: countries.any?
+      button.library-button.library-button--secondary.library-button--block type="submit" Zapisz stan etykiety
+
+  .library-actions
+    = link_to back_text, back_path, class: 'library-button library-button--secondary library-button--block'
+
+- if number
+  = render 'library/admin/item_labels/printer_scripts'

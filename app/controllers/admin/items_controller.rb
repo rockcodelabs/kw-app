@@ -65,9 +65,9 @@ module Admin
       render partial: 'admin/items/item_row', locals: { item: item }
     end
 
-    def toggle_rentable
+    def toggle_blocked
       item = Db::Item.find(params[:id])
-      item.toggle!(:rentable)
+      item.toggle!(:blocked)
 
       render partial: 'admin/items/item_row', locals: { item: item }
     end
@@ -79,7 +79,7 @@ module Admin
     end
 
     def item_params
-      params.require(:admin_items_form).permit(:rentable_id, :display_name, :cost, :description, :owner, :rentable)
+      params.require(:admin_items_form).permit(:rentable_id, :display_name, :cost, :description, :owner, :blocked)
     end
   end
 end

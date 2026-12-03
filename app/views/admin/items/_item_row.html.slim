@@ -12,10 +12,10 @@ td.js-item-editable-cell
       html: { class: 'js-item-editable-form', style: 'display: none' }, method: :put do |f|
         = f.text_field :cost
 td
-  = link_to I18n.t(item.rentable?.to_s),
-    toggle_rentable_admin_item_path(item),
+  = link_to I18n.t(item.blocked?.to_s),
+    toggle_blocked_admin_item_path(item),
     method: :put,
-    class: 'js-item-rentable'
+    class: 'js-item-blocked'
 td
   = form_for item, url: update_owner_admin_item_path(item), html: { class: 'js-item-owner' }, method: :put do |f|
     = f.select :owner, Items::OwnerPresenter.to_options, { selected: Db::Item.owners[item.owner] }

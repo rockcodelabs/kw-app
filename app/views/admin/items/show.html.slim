@@ -14,8 +14,8 @@
         b Czyje: 
         = @item.owner
         br
-        b Wypożyczane: 
-        = @item.rentable
+        b Zablokowane: 
+        = I18n.t(@item.blocked?.to_s)
         br
         .callout
           = @item.description

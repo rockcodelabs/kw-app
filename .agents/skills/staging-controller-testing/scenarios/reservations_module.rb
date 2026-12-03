@@ -18,7 +18,7 @@ StagingHarness.run('Reservations module') do |h|
   end_date   = start_date.next_week(:thursday)
 
   make_item = lambda do |label|
-    Db::Item.create!(display_name: "stg-check item #{label} #{SecureRandom.hex(3)}", rentable: true, owner: :kw)
+    Db::Item.create!(display_name: "stg-check item #{label} #{SecureRandom.hex(3)}", owner: :kw)
   end
   make_reservation = lambda do |user, items, **attrs|
     Db::Reservation.create!({ user: user, start_date: start_date, end_date: end_date, state: 'reserved' }.merge(attrs)).tap do |r|

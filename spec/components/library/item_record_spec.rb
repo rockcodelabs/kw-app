@@ -301,6 +301,33 @@ RSpec.describe Library::ItemRecord, type: :model do
     end
   end
 
+  describe '#gallery_scans' do
+    let(:item) { create(:library_item) }
+
+    it 'is empty without scans' do
+      expect(item.gallery_scans).to eq([])
+    end
+
+    it 'puts the cover first and keeps the other scans in their order' do
+      map = create(:library_scan, item: item, kind: :map, position: 1)
+      contents = create(:library_scan, item: item, kind: :contents, position: 2)
+      cover = create(:library_scan, :cover, item: item, position: 3)
+
+      expect(item.gallery_scans).to eq([cover, map, contents])
+    end
+
+    it 'works on preloaded scans without another query' do
+      create(:library_scan, :cover, item: item)
+      loaded = described_class.includes(:scans).find(item.id)
+      queries = []
+      counter = ->(*, payload) { queries << payload[:sql] unless payload[:name] == 'SCHEMA' }
+
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { loaded.gallery_scans }
+
+      expect(queries).to be_empty
+    end
+  end
+
   describe '#cover_image' do
     let(:item) { create(:library_item) }
 

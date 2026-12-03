@@ -26,6 +26,14 @@ module Library
     # Prefixed (kind_cover?, kind_map?...) because a plain `map` value would clash with Relation#map.
     enum kind: { cover: 0, contents: 1, map: 2, other: 3 }, _prefix: true
 
+    KIND_LABELS = {
+      'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne'
+    }.freeze
+
+    def kind_label
+      KIND_LABELS.fetch(kind)
+    end
+
     validates :image, presence: { message: 'nie może być puste' }
     validates :kind, uniqueness: { scope: :item_id, message: 'okładka jest już dodana do tej pozycji' }, if: :kind_cover?
     validate :item_scan_limit, on: :create

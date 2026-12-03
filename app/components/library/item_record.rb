@@ -122,6 +122,11 @@ module Library
       scans.find(&:kind_cover?) || scans.first
     end
 
+    # All scans for the member detail page: the cover first, then the others in their order.
+    def gallery_scans
+      scans.sort_by.with_index { |scan, index| [scan.kind_cover? ? 0 : 1, index] }
+    end
+
     CoverImage = Struct.new(:small_url, :full_url)
 
     # What a list row shows: the cover scan (400 px version, click opens the original), else the first legacy

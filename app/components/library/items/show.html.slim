@@ -21,6 +21,12 @@
         b Wydanie: 
         = @item.autors
 
+    - if @item.countries.any?
+      .row
+        .large-12.columns
+          b Kraj: 
+          = render 'library/items/flags', countries: @item.countries, names: true
+
     .row
       .large-12.columns
         b Tagi: 
@@ -48,6 +54,19 @@
                 = sanitize @item.description
 
   .large-6.columns
+    - gallery = @item.gallery_scans
+    - if gallery.any?
+      .row.small-up-2.medium-up-3.large-up-2.library-gallery
+        - gallery.each do |scan|
+          .column.column-block
+            figure
+              = image_tag scan.image.card.url, alt: "#{scan.kind_label}: #{@item.title}", class: 'thumbnail library-gallery-photo', data: { toggle: "library-scan-#{scan.id}" }
+              figcaption.text-center = scan.kind_label
+            div id="library-scan-#{scan.id}" class="large reveal" data-reveal=""
+              = image_tag scan.image.url, alt: "#{scan.kind_label}: #{@item.title}"
+              button.close-button aria-label="Zamknij" data-close="" type="button"
+                span aria-hidden="true" &times;
+
     - if @item.attachments.any?
       .row
         .large-12.columns
@@ -57,7 +76,8 @@
               |  
               = File.basename(attachment.file.path)
             br
-          - @item.attachments.select{|file| MimeMagic.by_path(file.path).image? }.each_with_index do |photo, i|
+          - legacy_images = gallery.empty? ? @item.attachments.select{|file| MimeMagic.by_path(file.path).image? } : []
+          - legacy_images.each_with_index do |photo, i|
             - unless photo.blank? || photo.thumb.blank?
               = image_tag photo.thumb.url, class: 'thumbnail', data: { toggle: "photo-#{i}" }
 

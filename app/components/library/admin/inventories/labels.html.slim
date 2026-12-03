@@ -47,7 +47,7 @@ div data-label-printer=true
       .library-actions.library-label-actions
         = link_to 'Pokaż etykietę', label_path, class: 'library-button library-label-actions__form'
         - if jobs.size == 1
-          button.library-button.library-label-actions__form type="button" data-print-job=jobs.first.to_json aria-label="Drukuj: #{item.title}" Drukuj
+          button.library-button.library-label-actions__form type="button" data-print-job=true data-job=jobs.first.to_json aria-label="Drukuj: #{item.title}" Drukuj
         - elsif jobs.size > 1
           button.library-button.library-label-actions__form type="button" data-print-all=true data-jobs=jobs.to_json aria-label="Drukuj: #{item.title}" Drukuj
         - if item.label_needed?

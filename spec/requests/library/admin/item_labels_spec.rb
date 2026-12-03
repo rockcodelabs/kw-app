@@ -535,7 +535,7 @@ RSpec.describe 'Library item labels', type: :request do
       node = button('Drukuj etykietę')
       expect(node['type']).to eq('button')
       expect(node['class'].split).to include('library-button--primary-large')
-      job = JSON.parse(node['data-print-job'])
+      job = JSON.parse(node['data-job'])
       expect(job['png']).to eq(png_path)
       expect(job['png']).to end_with('/label.png')
       expect(job['title']).to eq('#123 Tatry zimą')
@@ -560,7 +560,7 @@ RSpec.describe 'Library item labels', type: :request do
 
       node = flag_cards.first.at_xpath('.//button[normalize-space()="Drukuj flagę"]')
       expect(node['type']).to eq('button')
-      job = JSON.parse(node['data-print-job'])
+      job = JSON.parse(node['data-job'])
       expect(job['png']).to eq(flag_png_path('Polska'))
       expect(job['title']).to eq('Flaga: PL')
       expect(job['mark']).to eq(flag_mark)
@@ -572,7 +572,7 @@ RSpec.describe 'Library item labels', type: :request do
 
       get label_path
 
-      job = JSON.parse(flag_cards.first.at_xpath('.//button[normalize-space()="Drukuj flagę"]')['data-print-job'])
+      job = JSON.parse(flag_cards.first.at_xpath('.//button[normalize-space()="Drukuj flagę"]')['data-job'])
       expect(job['png']).to eq(flag_png_path('Polska'))
       expect(job['mark']).to be_nil
     end
@@ -583,7 +583,7 @@ RSpec.describe 'Library item labels', type: :request do
       get label_path
 
       singles = flag_cards.map do |card|
-        JSON.parse(card.at_xpath('.//button[normalize-space()="Drukuj flagę"]')['data-print-job'])
+        JSON.parse(card.at_xpath('.//button[normalize-space()="Drukuj flagę"]')['data-job'])
       end
       expect(singles.map { |job| job['title'] }).to eq(['Flaga: PL', 'Flaga: SK'])
       expect(singles.map { |job| job['png'] }).to eq([flag_png_path('Polska'), flag_png_path('Słowacja')])
@@ -612,7 +612,7 @@ RSpec.describe 'Library item labels', type: :request do
 
       expect(page.css('[data-print-all]')).to be_empty
       expect(flag_cards.size).to eq(1)
-      expect(JSON.parse(flag_cards.first.at_css('[data-print-job]')['data-print-job'])['mark']).to eq(flag_mark)
+      expect(JSON.parse(flag_cards.first.at_css('[data-print-job]')['data-job'])['mark']).to eq(flag_mark)
     end
 
     it 'has no flag print button for a country-less book' do
@@ -856,7 +856,7 @@ RSpec.describe 'Library item labels', type: :request do
         solo_button = solo_card.at_xpath('.//button[normalize-space()="Drukuj"]')
         expect(solo_button.attributes.key?('data-print-job')).to be(true)
         expect(solo_button.attributes.key?('data-print-all')).to be(false)
-        job = JSON.parse(solo_button['data-print-job'])
+        job = JSON.parse(solo_button['data-job'])
         expect(job['title']).to eq('#12 Solo')
         expect(job['png']).to eq(admin_inventory_item_label_path(inventory, solo.id, format: :png))
         expect(job['mark']).to eq(mark(solo, 'label'))

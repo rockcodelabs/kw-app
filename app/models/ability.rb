@@ -202,6 +202,7 @@ class Ability
     can :remind, Db::Reservation
     can :charge, Db::Reservation
     can :give, Db::Reservation
+    can :toggle_block, Db::Reservation
     can :archive, Db::Reservation
   end
 end

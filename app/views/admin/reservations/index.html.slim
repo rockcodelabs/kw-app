@@ -76,4 +76,8 @@
                 - if reservation.holding? && !reservation.archived?
                   |  | 
                   = link_to ' Przypomnij', remind_admin_reservation_path(reservation), method: :post
+                - unless reservation.archived?
+                  - if reservation.holding? || reservation.payment&.paid?
+                    |  | 
+                  = link_to (reservation.items_blocked? ? ' Odblokuj' : ' Zablokuj'), toggle_block_admin_reservation_path(reservation), method: :put
       = paginate @reservations

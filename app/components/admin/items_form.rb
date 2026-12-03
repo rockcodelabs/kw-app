@@ -6,13 +6,13 @@ module Admin
     include ActiveModel::Validations
     include ActiveModel::Validations::Callbacks
 
-    attr_accessor :display_name, :description, :rentable, :owner, :cost, :rentable_id
+    attr_accessor :display_name, :description, :blocked, :owner, :cost, :rentable_id
 
     validates :display_name, presence: { message: 'nie moze byc pusty'}
 
     def params
       ActiveSupport::HashWithIndifferentAccess.new(
-        display_name: display_name, cost: cost, description: description, rentable: rentable, owner: owner.to_i,
+        display_name: display_name, cost: cost, description: description, blocked: blocked, owner: owner.to_i,
         rentable_id: rentable_id
       )
     end

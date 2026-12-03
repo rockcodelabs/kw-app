@@ -1,6 +1,6 @@
 .row
   .columns
-    = form_for Admin::ItemsForm.new(@item.slice(:display_name, :rentable_id, :cost, :description, :owner, :rentable)), url: admin_item_path(params[:id]), method: :put do |f|
+    = form_for Admin::ItemsForm.new(@item.slice(:display_name, :rentable_id, :cost, :description, :owner, :blocked)), url: admin_item_path(params[:id]), method: :put do |f|
       = f.label :display_name, 'Nazwa'
       = f.text_field :display_name
       = f.label :rentable_id, 'Numer katalogowy'
@@ -9,8 +9,8 @@
       = f.number_field :cost
       = f.label :owner, 'Właściciel'
       = f.select :owner, Db::Item.owners, selected: Db::Item.owners[@item.owner]
-      = f.label :owner, 'Wypożyczalne?'
-      = f.check_box :rentable
+      = f.label :blocked, 'Zablokowane'
+      = f.check_box :blocked
       br
       = f.label :description, 'Opis'
       = f.text_area :description

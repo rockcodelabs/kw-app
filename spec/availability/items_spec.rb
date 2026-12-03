@@ -9,12 +9,12 @@ RSpec.describe Availability::Items do
   after { Timecop.return }
   
   # Create items with different owners
-  let!(:item_kw_1) { create(:item, :kw_owned, rentable: true) }
-  let!(:item_kw_2) { create(:item, :kw_owned, rentable: true) }
-  let!(:item_snw) { create(:item, :snw_owned, rentable: true) }
-  let!(:item_not_rentable) { create(:item, :sww_owned, rentable: false) }
-  let!(:item_instructors) { create(:item, :instructors_owned, rentable: true) }
-  let!(:item_sww) { create(:item, :sww_owned, rentable: true) }
+  let!(:item_kw_1) { create(:item, :kw_owned) }
+  let!(:item_kw_2) { create(:item, :kw_owned) }
+  let!(:item_snw) { create(:item, :snw_owned) }
+  let!(:item_blocked) { create(:item, :sww_owned, :blocked) }
+  let!(:item_instructors) { create(:item, :instructors_owned) }
+  let!(:item_sww) { create(:item, :sww_owned) }
   
   let!(:user1) { create(:user) }
   let!(:user2) { create(:user) }
@@ -55,9 +55,9 @@ RSpec.describe Availability::Items do
     end
   end
 
-  it 'excludes not available, instructors and not rentale items' do
-    # Should only return item_snw (rentable, snw owned, not reserved)
-    # Excludes: item_kw_1 & item_kw_2 (reserved), item_not_rentable (not rentable),
+  it 'excludes not available, instructors and blocked items' do
+    # Should only return item_snw (not blocked, snw owned, not reserved)
+    # Excludes: item_kw_1 & item_kw_2 (reserved), item_blocked (blocked),
     # item_instructors (instructors owned), item_sww (reserved)
     expect(subject).to match_array([item_snw])
   end

@@ -7,7 +7,7 @@
 #  created_at   :datetime         not null
 #  updated_at   :datetime         not null
 #  description  :text
-#  rentable     :boolean          default(FALSE)
+#  blocked      :boolean          default(FALSE)
 #  owner        :integer          default("kw")
 #  cost         :integer          default(0)
 #  rentable_id  :integer
@@ -21,5 +21,5 @@ class Db::Item < ActiveRecord::Base
   scope :display_name, -> (name) { where('display_name ~* ?', name) }
   scope :rentable_id, -> (id) { where(rentable_id: id) }
   scope :owner, -> (type) { where(owner: type) }
-  scope :rentable, -> { where(rentable: true) }
+  scope :not_blocked, -> { where(blocked: false) }
 end

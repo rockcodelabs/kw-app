@@ -3,21 +3,21 @@
 require 'rails_helper'
 
 RSpec.describe 'item factory' do
-  it 'builds a rentable item by default' do
-    expect(create(:item)).to be_rentable
+  it 'builds a not blocked item by default' do
+    expect(create(:item)).not_to be_blocked
   end
 
-  it 'keeps the item rentable when a catalogue number is given' do
+  it 'keeps the item not blocked when a catalogue number is given' do
     item = create(:item, rentable_id: 20)
 
     expect(item.rentable_id).to eq(20)
-    expect(item).to be_rentable
-    expect(Db::Item.rentable).to include(item)
+    expect(item).not_to be_blocked
+    expect(Db::Item.not_blocked).to include(item)
   end
 
-  it 'still lets a spec make an item not rentable, with or without a catalogue number' do
-    expect(create(:item, :not_rentable)).not_to be_rentable
-    expect(create(:item, rentable: false, rentable_id: 21)).not_to be_rentable
+  it 'still lets a spec block an item, with or without a catalogue number' do
+    expect(create(:item, :blocked)).to be_blocked
+    expect(create(:item, blocked: true, rentable_id: 21)).to be_blocked
   end
 
   it 'leaves the catalogue number empty by default' do

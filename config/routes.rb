@@ -604,7 +604,7 @@
 #                          admin_membership_fee DELETE   /admin/membership_fees/:id(.:format)                                                     admin/membership_fees#destroy
 #                       update_owner_admin_item PUT      /admin/items/:id/update_owner(.:format)                                                  admin/items#update_owner
 #                    update_editable_admin_item PUT      /admin/items/:id/update_editable(.:format)                                               admin/items#update_editable
-#                    toggle_rentable_admin_item PUT      /admin/items/:id/toggle_rentable(.:format)                                               admin/items#toggle_rentable
+#                     toggle_blocked_admin_item PUT      /admin/items/:id/toggle_blocked(.:format)                                                admin/items#toggle_blocked
 #                                   admin_items GET      /admin/items(.:format)                                                                   admin/items#index
 #                                               POST     /admin/items(.:format)                                                                   admin/items#create
 #                                new_admin_item GET      /admin/items/new(.:format)                                                               admin/items#new
@@ -616,6 +616,7 @@
 #                     archive_admin_reservation PUT      /admin/reservations/:id/archive(.:format)                                                admin/reservations#archive
 #                      charge_admin_reservation PUT      /admin/reservations/:id/charge(.:format)                                                 admin/reservations#charge
 #                        give_admin_reservation PUT      /admin/reservations/:id/give(.:format)                                                   admin/reservations#give
+#                  toggle_block_admin_reservation PUT      /admin/reservations/:id/toggle_block(.:format)                                           admin/reservations#toggle_block
 #                      remind_admin_reservation POST     /admin/reservations/:id/remind(.:format)                                                 admin/reservations#remind
 #                give_warning_admin_reservation POST     /admin/reservations/:id/give_warning(.:format)                                           admin/reservations#give_warning
 #           give_back_warning_admin_reservation POST     /admin/reservations/:id/give_back_warning(.:format)                                      admin/reservations#give_back_warning
@@ -774,7 +775,7 @@ Rails.application.routes.draw do
       member do
         put :update_owner
         put :update_editable
-        put :toggle_rentable
+        put :toggle_blocked
       end
     end
     resources :reservations, only: %w(index edit update destroy) do
@@ -782,6 +783,7 @@ Rails.application.routes.draw do
         put :archive
         put :charge
         put :give
+        put :toggle_block
         post :remind
         post :give_warning
         post :give_back_warning

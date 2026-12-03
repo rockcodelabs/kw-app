@@ -1,7 +1,7 @@
 class KwApp.UpdateItemRow
   constructor: ($el) ->
     @$el = $el
-    @$el.on 'click', '.js-item-rentable', @toggleRentable
+    @$el.on 'click', '.js-item-blocked', @toggleBlocked
     @$el.find('.js-item-owner').on 'change', 'select', @changeOwner
     @$el.on 'click', '.js-item-editable-cell', @editItemForm
 
@@ -31,7 +31,7 @@ class KwApp.UpdateItemRow
     )
     false
 
-  toggleRentable: (e) =>
+  toggleBlocked: (e) =>
     e.preventDefault()
     $.ajax(
       url: $(e.currentTarget).attr('href')

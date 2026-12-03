@@ -16,8 +16,8 @@ column
           = f.number_field :cost
           = f.label :owner, 'Wlasnosc'
           = f.select :owner, Items::OwnerPresenter.to_options
-          = f.label :name, 'Mozna wypozyczyc?'
-          = f.check_box :rentable
+          = f.label :blocked, 'Zablokowane'
+          = f.check_box :blocked
           br
           = f.submit 'Dodaj przedmiot', class: 'button'
 
@@ -31,7 +31,7 @@ column
             th = sort_link(@q, :id, 'ID')
             th width='40%' Nazwa
             th Koszt
-            th = sort_link(@q, :rentable, 'Wolno?')
+            th = sort_link(@q, :blocked, 'Zablokowane')
             th = sort_link(@q, :owner, 'Własność')
             th width='7%'
         tbody

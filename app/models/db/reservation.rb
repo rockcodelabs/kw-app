@@ -56,6 +56,10 @@ class Db::Reservation < ActiveRecord::Base
     items.map{ |i| "#{i.display_name} #{i.rentable_id}" }
   end
 
+  def items_blocked?
+    items.any? && items.all?(&:blocked?)
+  end
+
   def cost
     items.map(&:cost).reduce(:+)
   end

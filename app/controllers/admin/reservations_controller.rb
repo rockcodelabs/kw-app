@@ -65,6 +65,18 @@ module Admin
       redirect_to admin_reservations_path, notice: "Oznaczono jako w posiadaniu."
     end
 
+    def toggle_block
+      authorize! :toggle_block, Db::Reservation
+
+      reservation = Db::Reservation.find(params[:id])
+      return redirect_to admin_reservations_path, alert: 'Rezerwacja nie ma przedmiotów' if reservation.items.empty?
+
+      blocked = !reservation.items_blocked?
+      reservation.items.each { |item| item.update!(blocked: blocked) }
+
+      redirect_to admin_reservations_path, notice: blocked ? 'Przedmioty zablokowane' : 'Przedmioty odblokowane'
+    end
+
     def charge
       authorize! :charge, Db::Reservation
 

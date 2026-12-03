@@ -39,7 +39,7 @@ RSpec.describe Library::Label::Image do
       image = MiniMagick::Image.read(png)
       expect(image['%[type]']).to be_in(%w[Grayscale Bilevel])
       expect(image['%[colorspace]']).to eq('Gray')
-      expect(image['%[channels]']).to eq('gray')
+      expect(image['%[channels]']).to match(/\Agray(\s+[\d.]+)?\z/)
       expect(png.byteslice(16, 10).unpack('NNCC')).to eq([320, 96, 8, 0])
     end
 

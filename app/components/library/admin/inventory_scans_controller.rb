@@ -49,7 +49,7 @@ module Library
         ).to_h.symbolize_keys
         result = Inventory::Operation::SaveSuggestion.new.call(inventory: @inventory, item: @item, attributes: attributes)
         if result.success?
-          redirect_to admin_inventory_item_scans_path(@inventory, @item.id),
+          redirect_to lookup_admin_inventory_path(@inventory, number: @item.item_id, selected_item_id: @item.id),
                       notice: 'Zapisano dane katalogowe', status: :see_other
         elsif result.failure == :closed
           redirect_to_report
@@ -81,16 +81,32 @@ module Library
           inventory: @inventory, item: @item, action: action, id: params[:id], **attributes
         )
         if result.success?
-          redirect_to admin_inventory_item_scans_path(@inventory, @item.id), status: :see_other
+          redirect_to after_mutation_path, status: :see_other
         else
           case result.failure
           when :closed then redirect_to_report
           when :not_found then head :not_found
           else
-            @errors = result.failure
-            @scans = @item.scans.reload.to_a
-            render :show, status: :unprocessable_entity
+            if return_to_book?
+              redirect_to after_mutation_path, alert: Array(result.failure).join(', '), status: :see_other
+            else
+              @errors = result.failure
+              @scans = @item.scans.reload.to_a
+              render :show, status: :unprocessable_entity
+            end
           end
+        end
+      end
+
+      def return_to_book?
+        params[:return_to] == 'book'
+      end
+
+      def after_mutation_path
+        if return_to_book?
+          lookup_admin_inventory_path(@inventory, number: @item.item_id, selected_item_id: @item.id)
+        else
+          admin_inventory_item_scans_path(@inventory, @item.id)
         end
       end
 

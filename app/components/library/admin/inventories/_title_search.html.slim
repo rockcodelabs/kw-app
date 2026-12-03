@@ -1,0 +1,10 @@
+- query = local_assigns.fetch(:query, nil)
+
+details.library-details open=open
+  summary= summary
+  = form_with url: lookup_admin_inventory_path(inventory), method: :get, local: true, class: 'library-form' do
+    .library-field
+      = label_tag :title, 'Tytuł lub autor'
+      = text_field_tag :title, query, required: true, autocomplete: 'off', inputmode: 'text', enterkeyhint: 'search', placeholder: 'np. Tatry'
+    .library-actions
+      = submit_tag 'Szukaj po tytule', class: 'library-button library-button--block'

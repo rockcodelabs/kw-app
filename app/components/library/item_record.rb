@@ -11,6 +11,8 @@
 #  doc_type         :integer
 #  edition_info     :string
 #  label_printed_at :datetime
+#  label_status     :integer          default("unknown"), not null
+#  flag_needed      :boolean          default(FALSE), not null
 #  number           :string
 #  original_title   :string
 #  publishment_at   :date
@@ -33,6 +35,12 @@ module Library
     self.table_name = 'library_items'
 
     enum doc_type: [:book, :magazine, :guide]
+
+    # Whether the physical book carries its library label (set during the inventory).
+    enum label_status: { unknown: 0, present: 1, needed: 2 }, _prefix: :label
+
+    # Books that wait for a label or a flag to be printed.
+    scope :awaiting_print, -> { where(label_status: :needed).or(where(flag_needed: true)) }
 
     mount_uploaders :attachments, Library::AttachmentUploader
     serialize :attachments, JSON

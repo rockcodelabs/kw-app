@@ -15,7 +15,10 @@ module Library
           inventory: @inventory,
           number: params[:number],
           selected_item_id: params[:selected_item_id],
-          note: params[:note]
+          note: params[:note],
+          label_status: params[:label_status],
+          flag_needed: params[:flag_needed],
+          country: params[:country]
         )
 
         return render_checked(result.success) if result.success?
@@ -100,6 +103,8 @@ module Library
                  status: code == :ambiguous_number ? :conflict : :unprocessable_entity
         when :inventory_closed
           render json: { error: code }, status: :conflict
+        when :invalid_label_status, :invalid_country
+          render json: { error: code }, status: :unprocessable_entity
         when :invalid
           render json: { error: code, errors: value.errors.to_hash(true) }, status: :unprocessable_entity
         else
@@ -137,6 +142,8 @@ module Library
         @show_new_item_form = true
         @next_number = Library::ItemRecord.next_number
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
+        @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
+        @print_count = Library::ItemRecord.awaiting_print.count
         render template: 'library/admin/inventories/show', status: :unprocessable_entity
       end
 
@@ -158,6 +165,8 @@ module Library
       def check_error_message(code)
         {
           unknown_number: 'Nie znaleziono egzemplarza o tym numerze',
+          invalid_label_status: 'Wybierz prawidłowy stan etykiety',
+          invalid_country: 'Wybierz kraj z listy',
           ambiguous_number: 'Ten numer ma kilka egzemplarzy, wybierz właściwy',
           invalid_selection: 'Wybrany egzemplarz nie ma tego numeru',
           inventory_closed: 'Inwentaryzacja jest już zamknięta'

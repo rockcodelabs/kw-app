@@ -8,6 +8,35 @@ RSpec.describe Library::Inventory::Operation::Check do
   let(:inventory) { create(:library_inventory) }
 
   describe '#call' do
+    it 'stores the label state together with the check' do
+      item = create(:library_item, item_id: 123)
+
+      result = operation.call(inventory: inventory, number: 123, label_status: 'needed', flag_needed: '1')
+
+      expect(result).to be_success
+      expect(inventory.checked_items).to contain_exactly(item)
+      expect(item.reload).to be_label_needed
+      expect(item.flag_needed).to be(true)
+    end
+
+    it 'rejects an invalid label status without recording a check' do
+      create(:library_item, item_id: 123)
+
+      result = operation.call(inventory: inventory, number: 123, label_status: 'lost')
+
+      expect(result.failure).to eq(:invalid_label_status)
+      expect(Library::InventoryCheckRecord.count).to eq(0)
+    end
+
+    it 'leaves the label state alone when none is submitted' do
+      item = create(:library_item, item_id: 123)
+      item.update_columns(label_status: :present)
+
+      operation.call(inventory: inventory, number: 123)
+
+      expect(item.reload).to be_label_present
+    end
+
     it 'records an item found by its physical number' do
       item = create(:library_item, item_id: 123)
 

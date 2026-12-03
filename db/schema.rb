@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_02_090000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_03_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -524,6 +524,8 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_02_090000) do
     t.text "countries", default: [], null: false, array: true
     t.string "region"
     t.datetime "label_printed_at"
+    t.integer "label_status", default: 0, null: false
+    t.boolean "flag_needed", default: false, null: false
   end
 
   create_table "library_tags", force: :cascade do |t|

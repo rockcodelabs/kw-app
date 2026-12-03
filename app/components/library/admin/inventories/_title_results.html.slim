@@ -1,0 +1,24 @@
+section.library-card aria-labelledby="title-results-heading"
+  h2#title-results-heading.library-card__title Wyniki wyszukiwania
+
+  - if error == :too_short
+    .library-callout.library-callout--warning role="status"
+      | Wpisz co najmniej 2 znaki
+  - elsif error
+    .library-callout.library-callout--warning role="alert"
+      | Nie udało się wyszukać. Spróbuj ponownie.
+  - elsif results.empty?
+    p Brak wyników
+
+  - if results.any?
+    p.library-muted Wybierz książkę, którą masz w ręce. Wybór nadal nie oznaczy jej jako znalezionej.
+    ul.library-candidates
+      - results.each do |item|
+        li
+          = link_to lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id), class: 'library-candidate library-title-result' do
+            span.library-title-result__number= "##{item.item_id}"
+            strong= item.title
+
+  - unless error == :too_short
+    .library-actions
+      = link_to 'Nowa książka', admin_inventory_path(inventory, new_item: 1), class: 'library-button library-button--secondary library-button--block'

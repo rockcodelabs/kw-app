@@ -1,0 +1,41 @@
+- content_for :title, "Do wydruku - #{@inventory.name}"
+- back_path = @inventory.in_progress? ? admin_inventory_path(@inventory) : report_admin_inventory_path(@inventory)
+- back_text = @inventory.in_progress? ? 'Wróć do pracy' : 'Wróć do raportu'
+
+header.library-page-header
+  p.library-card__eyebrow= @inventory.name
+  h1 Do wydruku
+  p= "Liczba książek: #{@items.size}"
+
+- if @items.empty?
+  section.library-card.library-card--success role="status"
+    h2.library-card__title Wszystko wydrukowane
+    p.library-muted Żadna książka nie czeka na etykietę ani flagę.
+
+- @items.each do |item|
+  - label_path = admin_inventory_item_label_path(@inventory, item.id)
+  article.library-card.library-label-item aria-labelledby="label-item-#{item.id}-title"
+    p.library-card__eyebrow= "Numer #{item.item_id}"
+    h2.library-card__title id="label-item-#{item.id}-title"= item.title
+    .library-card__meta
+      - if item.label_needed?
+        span.library-badge.library-badge--warning Brak etykiety
+      - if item.flag_needed?
+        span.library-badge.library-badge--warning= "Flaga: #{item.countries.any? ? item.countries.join(', ') : 'brak kraju'}"
+    .library-actions.library-label-actions
+      = link_to 'Pokaż etykietę', label_path, class: 'library-button library-label-actions__form'
+      - if item.label_needed?
+        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+          = hidden_field_tag :printed, 'label', id: nil
+          = hidden_field_tag :return_to, 'list', id: nil
+          button.library-button.library-button--secondary.library-button--block type="submit" Wydrukowano
+      - if item.flag_needed? && item.countries.empty?
+        = link_to 'Dodaj kraj', label_path, class: 'library-button library-button--secondary library-label-actions__form'
+      - elsif item.flag_needed?
+        = form_with url: label_path, method: :patch, local: true, class: 'library-label-actions__form' do
+          = hidden_field_tag :printed, 'flag', id: nil
+          = hidden_field_tag :return_to, 'list', id: nil
+          button.library-button.library-button--secondary.library-button--block type="submit" Flaga wydrukowana
+
+.library-actions
+  = link_to back_text, back_path, class: 'library-button library-button--secondary library-button--block'

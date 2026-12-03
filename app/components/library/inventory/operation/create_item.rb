@@ -34,6 +34,7 @@ module Library
             lock_items_table
             item = Library::ItemRecord.new(safe_attributes(attributes))
             item.item_id = Library::ItemRecord.next_number
+            item.label_status = :needed
             item.save!
             Library::InventoryCheckRecord.create!(inventory: inventory, item: item)
           end
@@ -46,7 +47,8 @@ module Library
         end
 
         def safe_attributes(attributes)
-          attributes.to_h.symbolize_keys.except(:id, :item_id, :created_at, :updated_at)
+          attributes.to_h.symbolize_keys.except(:id, :item_id, :created_at, :updated_at, :label_status, :flag_needed,
+                                                 :label_printed_at)
         end
       end
     end

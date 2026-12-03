@@ -8,7 +8,7 @@ module Library
 
       before_action :authenticate_user!
       before_action :authorize_library_management!
-      before_action :load_inventory, only: %i[show lookup close report]
+      before_action :load_inventory, only: %i[show lookup labels close report]
 
       def index
         prepare_index_page
@@ -57,11 +57,17 @@ module Library
         return render_closed_lookup if @inventory.closed?
 
         @lookup_number = params[:number]
-        lookup_result = Library::Inventory::Operation::Lookup.new.call(
-          number: @lookup_number,
-          selected_item_id: params[:selected_item_id]
-        )
-        assign_lookup_result(lookup_result)
+        @title_query = params[:title].to_s.squish
+        if @title_query.present?
+          assign_title_results(Library::Inventory::Operation::SearchTitle.new.call(query: @title_query))
+          lookup_result = nil
+        else
+          lookup_result = Library::Inventory::Operation::Lookup.new.call(
+            number: @lookup_number,
+            selected_item_id: params[:selected_item_id]
+          )
+          assign_lookup_result(lookup_result)
+        end
 
         if request.format.html?
           report_result = prepare_round_page
@@ -70,8 +76,12 @@ module Library
 
         respond_to do |format|
           format.html { render :show }
-          format.json { render_lookup_json(lookup_result) }
+          format.json { render_lookup_json(lookup_result) if lookup_result }
         end
+      end
+
+      def labels
+        @items = Library::ItemRecord.awaiting_print.order(:item_id, :id).to_a
       end
 
       def create
@@ -207,7 +217,18 @@ module Library
         @next_number = Library::ItemRecord.next_number if @show_new_item_form
         @checked_item = @inventory.checked_items.find_by(id: params[:checked_item_id])
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
+        @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
+        @print_count = Library::ItemRecord.awaiting_print.count
         result
+      end
+
+      def assign_title_results(result)
+        if result.success?
+          @title_results = result.success
+        else
+          @title_results = []
+          @title_error = result.failure == :too_short ? :too_short : :database_error
+        end
       end
 
       def assign_lookup_result(result)

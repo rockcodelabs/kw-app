@@ -31,6 +31,28 @@
     });
   });
 
+  // Book screen photo tiles: picking or taking a photo submits the form right away. requestSubmit()
+  // fires the submit event, so the downscale handler below still runs before the upload.
+  document.querySelectorAll('form[data-scan-autosubmit]').forEach(form => {
+    const input = form.querySelector('input[type="file"]');
+    const status = form.querySelector('[data-scan-status]');
+
+    input.addEventListener('change', () => {
+      if (!input.files.length) return;
+
+      if (status) status.textContent = 'Zapisywanie zdjęcia…';
+      if (form.requestSubmit) {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
+    });
+
+    window.addEventListener('pageshow', () => {
+      if (status) status.textContent = '';
+    });
+  });
+
   const maxSide = 2000;
   if (!window.createImageBitmap || !window.DataTransfer || !window.File ||
       !HTMLCanvasElement.prototype.toBlob || !HTMLFormElement.prototype.requestSubmit) return;

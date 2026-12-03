@@ -1,23 +1,12 @@
-- found_count = report.fetch(:found).size
-- total_count = found_count + report.fetch(:lent_out).size + report.fetch(:missing).size
+- print_count = local_assigns.fetch(:print_count, 0).to_i
 
 section.library-card.library-round-header aria-labelledby="round-heading"
   .library-round-header__top
     div
-      p.library-card__eyebrow= inventory.closed? ? 'Runda zamknięta' : 'Runda w toku'
+      p.library-card__eyebrow Runda w toku
       h1#round-heading= inventory.name
-      p.library-muted
-        | Rozpoczęto:
-        =< inventory.started_at.strftime('%d.%m.%Y %H:%M')
-    span class="library-badge #{inventory.closed? ? '' : 'library-badge--success'}"
-      = inventory.closed? ? 'Zamknięta' : 'Aktywna'
-
-  .library-progress
-    strong= "Sprawdzono #{found_count} z #{total_count}"
-    span= total_count.zero? ? '0%' : "#{(found_count * 100.0 / total_count).round}%"
-    progress value=found_count max=[total_count, 1].max
-      = "#{found_count} z #{total_count}"
-
-  - unless inventory.closed?
-    = form_with url: close_admin_inventory_path(inventory), method: :patch, local: true do
-      = submit_tag 'Zamknij i pokaż raport', class: 'library-button library-button--danger library-button--block'
+    .library-round-header__side
+      span.library-badge.library-badge--success= "Dziś: #{today_count}"
+      - if print_count.positive?
+        = link_to "Do wydruku: #{print_count}", labels_admin_inventory_path(inventory), class: 'library-badge library-badge--warning library-badge--link'
+      = link_to 'Raport', report_admin_inventory_path(inventory), class: 'library-button library-button--secondary'

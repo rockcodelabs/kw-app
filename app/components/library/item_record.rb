@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # == Schema Information
 #
 # Table name: library_items
@@ -70,6 +72,30 @@ module Library
       (maximum(:item_id) || 0) + 1
     end
 
+    # Books that have the given country (exact catalog name). Exposed to Ransack for the member filter.
+    scope :with_country, ->(name) { where("#{quoted_table_name}.countries @> ARRAY[?]::text[]", name.to_s) }
+
+    def self.ransackable_scopes(_auth_object = nil)
+      %i[with_country]
+    end
+
+    # Countries that at least one book has, as [name, number of books] in catalog order (one query).
+    # Names outside the catalog (legacy data) are ignored.
+    def self.country_options
+      used = country_counts
+      Catalog::COUNTRIES.select { |name| used.key?(name) }.map { |name| [name, used.fetch(name)] }
+    end
+
+    # { 'Polska' => 12, ... }: books per country name, a book counted once per country.
+    def self.country_counts
+      connection.select_rows(<<~SQL.squish).to_h { |name, count| [name, count.to_i] }
+        SELECT country, COUNT(*) FROM (
+          SELECT DISTINCT id, unnest(countries) AS country FROM #{quoted_table_name}
+        ) AS book_countries GROUP BY country
+      SQL
+    end
+    private_class_method :country_counts
+
     # Shown as buttons until the data says which countries are really used.
     DEFAULT_FREQUENT_COUNTRIES = %w[
       Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania Słowenia
@@ -79,11 +105,7 @@ module Library
     # DEFAULT_FREQUENT_COUNTRIES and then the rest of the catalog, so it always returns exactly `limit` names
     # (as long as the catalog is that big). Names outside the catalog (legacy data) are ignored.
     def self.frequent_countries(limit = 10)
-      used = connection.select_rows(<<~SQL.squish).to_h { |name, count| [name, count.to_i] }
-        SELECT country, COUNT(*) FROM (
-          SELECT DISTINCT id, unnest(countries) AS country FROM #{quoted_table_name}
-        ) AS book_countries GROUP BY country
-      SQL
+      used = country_counts
       by_use = Catalog::COUNTRIES.select { |name| used.key?(name) }
                                  .sort_by.with_index { |name, index| [-used.fetch(name), index] }
 
@@ -94,12 +116,36 @@ module Library
       !library_item_reservations.where(back_at: nil).any?
     end
 
+    # The photo shown in lists: the cover, else the first scan. Works on the loaded `scans`, so
+    # `includes(:scans)` avoids one query per row.
+    def cover_scan
+      scans.find(&:kind_cover?) || scans.first
+    end
+
+    CoverImage = Struct.new(:small_url, :full_url)
+
+    # What a list row shows: the cover scan (400 px version, click opens the original), else the first legacy
+    # image attachment (thumbnail). nil when the book has no photo. Does no network call.
+    def cover_image
+      scan = cover_scan
+      return CoverImage.new(scan.image.card.url, scan.image.url) if scan
+
+      legacy = Array(attachments).find { |file| legacy_image?(file) }
+      CoverImage.new(legacy.thumb.url, legacy.url) if legacy
+    end
+
     def authors_names=(ids)
       self.author_ids = ids
     end
     attr_reader :authors_names
 
     private
+
+    # By extension (no file read), and only when the thumbnail version exists.
+    def legacy_image?(file)
+      extension = File.extname(file.path.to_s).delete('.').downcase
+      ApplicationUploader::IMAGE_EXTENSIONS.include?(extension) && file.thumb.url.present?
+    end
 
     # Multi-selects submit an empty string, drop it before validating.
     def remove_blank_catalog_values

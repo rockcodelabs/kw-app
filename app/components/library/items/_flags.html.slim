@@ -1,0 +1,7 @@
+/ One flag per country of a book; a country without a flag code (legacy data) shows its name.
+- Array(countries).each do |country|
+  - code = Library::Label::Flags.code(country)
+  - if code
+    = flag_icon(code, class: 'library-flag', title: country, role: 'img', 'aria-label': country)
+  - else
+    small = country

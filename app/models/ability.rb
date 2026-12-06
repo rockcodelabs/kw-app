@@ -53,6 +53,8 @@ class Ability
     can :manage, Storage::UploadRecord, uploadable_type: ['Db::Activities::MountainRoute'], uploadable: { user_id: user.id }
     can :manage, Storage::UploadRecord, uploadable_type: 'Settlement::ContractRecord', uploadable: { creator_id: user.id }
     can :manage, Messaging::CommentRecord, user_id: user.id
+    can :create, Olx::SaleAnnouncementRecord
+    can %i[update destroy], Olx::SaleAnnouncementRecord, user_id: user.id
     cannot :read, Management::Voting::CaseRecord
     cannot :analiza, Settlement::ContractRecord
   end
@@ -122,6 +124,7 @@ class Ability
     can :manage, PaperTrail::Version
     cannot :destroy, Settlement::ContractRecord
     can :analiza, Settlement::ContractRecord
+    can :manage, Olx::SaleAnnouncementRecord
     can :manage, Management::SettingsRecord
   end
 

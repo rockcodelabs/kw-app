@@ -7,6 +7,10 @@ module Storage
 
     process :auto_orient, :if => :image?
 
+    version :card, :if => :image? do
+      process resize_to_fill: [600, 450]
+    end
+
     version :large, :if => :image? do
       process resize_to_fill: [250, 250]
     end

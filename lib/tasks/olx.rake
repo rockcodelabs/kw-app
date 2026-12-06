@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
+require 'net/http'
+
 namespace :olx do
+  # CarrierWave's own recreate_versions! cannot be used here: reading a stored original through the Fog/OpenStack
+  # connection returns 0 bytes in production, so the original is downloaded from its public URL instead and only
+  # the :card version is stored (the original and the other versions are not touched).
   desc 'Generate the :card image version for existing Giełda Klubowa photos (idempotent, safe to re-run)'
   task recreate_card_versions: :environment do
     $stdout.sync = true
@@ -18,7 +23,14 @@ namespace :olx do
         elsif file.card.file&.exists?
           :already_present
         else
-          file.recreate_versions!(:card)
+          response = Net::HTTP.get_response(URI(file.url))
+          raise "download failed: HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+          file.cache!(
+            CarrierWave::SanitizedFile.new(tempfile: StringIO.new(response.body), filename: upload[:file],
+                                           content_type: upload.content_type)
+          )
+          file.card.store!
           :created
         end
       counts[result] += 1
@@ -26,6 +38,8 @@ namespace :olx do
     rescue StandardError => e
       counts[:failed] += 1
       puts "[#{index}/#{total}] #{upload.id} FAILED: #{e.class}: #{e.message}"
+    ensure
+      FileUtils.rm_rf(File.join(file.cache_dir, file.cache_id)) if file&.cache_id.present?
     end
 
     puts "Done (#{total} photos): #{counts[:created]} created, #{counts[:already_present]} already had it, " \

@@ -9,18 +9,133 @@ RSpec.describe Olx::SaleAnnouncementRecord do
     described_class.create!({ name: 'Ogłoszenie', user: user }.merge(attrs))
   end
 
-  describe '.visible_to' do
-    let(:other) { create(:user) }
-    let!(:active) { announcement(name: 'Aktywne') }
-    let!(:own_archived) { announcement(name: 'Moje stare', archived: true) }
-    let!(:foreign_archived) { announcement(name: 'Cudze stare', archived: true, user: other) }
+  describe 'validity (90 days)' do
+    include ActiveSupport::Testing::TimeHelpers
 
-    it 'shows guests only active announcements' do
-      expect(described_class.visible_to(nil)).to contain_exactly(active)
+    it 'expires 90 days after it is added' do
+      freeze_time do
+        expect(announcement.expires_at).to be_within(1.second).of(90.days.from_now)
+      end
     end
 
-    it 'adds the user\'s own archived announcements, but nobody else\'s' do
-      expect(described_class.visible_to(user)).to contain_exactly(active, own_archived)
+    describe 'scopes' do
+      let!(:fresh) { announcement(name: 'Swieze') }
+      let!(:archived) { announcement(name: 'Zarchiwizowane', archived: true) }
+      let!(:expired) { announcement(name: 'Przeterminowane').tap { |a| a.update_columns(expires_at: 1.minute.ago) } }
+      let!(:archived_and_expired) do
+        announcement(name: 'Oba', archived: true).tap { |a| a.update_columns(expires_at: 1.day.ago) }
+      end
+
+      it '.current is only what is neither archived nor past its date' do
+        expect(described_class.current).to contain_exactly(fresh)
+      end
+
+      it '.outdated is the archived plus the expired, each once' do
+        expect(described_class.outdated).to contain_exactly(archived, expired, archived_and_expired)
+      end
+
+      it 'current and outdated never overlap and cover everything' do
+        expect(described_class.current.pluck(:id) & described_class.outdated.pluck(:id)).to be_empty
+        expect(described_class.current.count + described_class.outdated.count).to eq(described_class.count)
+      end
+
+      it 'switches exactly at the expiry time' do
+        boundary = announcement(name: 'Granica')
+        freeze_time do
+          boundary.update_columns(expires_at: 1.second.from_now)
+          expect(described_class.current).to include(boundary)
+          travel 2.seconds
+          expect(described_class.current).not_to include(boundary)
+          expect(described_class.outdated).to include(boundary)
+        end
+      end
+    end
+
+    describe '#status' do
+      it 'tells current, archived and expired apart (a manual archive wins over expiry)' do
+        expect(announcement.status).to eq(:current)
+        expect(announcement(archived: true).status).to eq(:archived)
+        expect(announcement.tap { |a| a.update_columns(expires_at: 1.day.ago) }.status).to eq(:expired)
+        expect(announcement(archived: true).tap { |a| a.update_columns(expires_at: 1.day.ago) }.status).to eq(:archived)
+      end
+
+      it '#outdated? is true for archived and expired' do
+        expect(announcement).not_to be_outdated
+        expect(announcement(archived: true)).to be_outdated
+        expect(announcement.tap { |a| a.update_columns(expires_at: 1.day.ago) }).to be_outdated
+      end
+    end
+
+    describe '#days_left' do
+      it 'counts whole days, rounding up, and never goes below 0' do
+        record = announcement
+        record.update_columns(expires_at: 2.days.from_now - 1.hour)
+        expect(record.days_left).to eq(2)
+        record.update_columns(expires_at: 3.days.ago)
+        expect(record.days_left).to eq(0)
+      end
+    end
+
+    describe '#renew!' do
+      it 'brings an expired announcement back for another 90 days and allows a new reminder' do
+        record = announcement.tap { |a| a.update_columns(expires_at: 2.days.ago, expiry_reminder_sent_at: 20.days.ago) }
+
+        freeze_time do
+          record.renew!
+          expect(record.reload.expires_at).to be_within(1.second).of(90.days.from_now)
+          expect(record.expiry_reminder_sent_at).to be_nil
+          expect(record.status).to eq(:current)
+        end
+      end
+
+      it 'also reactivates an announcement archived by the owner' do
+        record = announcement(archived: true)
+
+        record.renew!
+
+        expect(record.reload).to have_attributes(archived: false, status: :current)
+      end
+    end
+
+    it 'starts a new 90 days when archived is switched back to false through a normal update' do
+      record = announcement(archived: true).tap { |a| a.update_columns(expires_at: 1.day.ago) }
+
+      record.update!(archived: false)
+
+      expect(record.expires_at).to be > 89.days.from_now
+    end
+
+    it 'does not extend the validity when the announcement is merely edited' do
+      record = announcement
+      record.update_columns(expires_at: 5.days.from_now)
+
+      record.update!(name: 'Nowa nazwa', price: 10)
+
+      expect(record.reload.expires_at).to be_within(1.second).of(5.days.from_now)
+    end
+  end
+
+  describe '.needing_expiry_reminder' do
+    def with_expiry(in_days, **attrs)
+      announcement(**attrs).tap { |a| a.update_columns(expires_at: in_days.days.from_now) }
+    end
+
+    it 'is everything current that expires within 14 days and was not reminded yet' do
+      soon = with_expiry(13)
+      boundary = with_expiry(14)
+      with_expiry(15)
+      with_expiry(60)
+
+      expect(described_class.needing_expiry_reminder).to contain_exactly(soon, boundary)
+    end
+
+    it 'skips announcements already reminded, archived, expired or without an owner' do
+      with_expiry(5).update_columns(expiry_reminder_sent_at: 1.day.ago)
+      with_expiry(5, archived: true)
+      with_expiry(-1)
+      with_expiry(5).update_columns(user_id: nil)
+
+      expect(described_class.needing_expiry_reminder).to be_empty
     end
   end
 

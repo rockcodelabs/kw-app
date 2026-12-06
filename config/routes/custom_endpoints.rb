@@ -43,7 +43,9 @@ scope module: 'business' do
 end
 
 namespace :olx do
-  resources :sale_announcements, path: "ogloszenia"
+  resources :sale_announcements, path: "ogloszenia" do
+    member { patch :renew }
+  end
 end
 
 scope module: 'blog' do

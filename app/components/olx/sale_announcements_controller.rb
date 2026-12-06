@@ -4,20 +4,21 @@ module Olx
 
     PER_PAGE = 24
 
-    before_action :require_login, only: %i[new create edit update destroy]
-    before_action :set_sale_announcement, only: %i[show edit update destroy]
-    before_action -> { authorize! :update, @sale_announcement }, only: %i[edit update]
+    before_action :require_login, only: %i[new create edit update destroy renew]
+    before_action :set_sale_announcement, only: %i[show edit update destroy renew]
+    before_action -> { authorize! :update, @sale_announcement }, only: %i[edit update renew]
     before_action -> { authorize! :destroy, @sale_announcement }, only: :destroy
 
     def index
       @query = params[:q].to_s.strip
       @sort = ::Olx::SaleAnnouncementRecord::SORTS.key?(params[:sort]) ? params[:sort] : 'newest'
       @mine = user_signed_in? && params[:mine].present?
+      @tab = params[:tab] == 'archive' ? 'archive' : 'current'
 
-      @sale_announcements = visible_announcements
-                            .matching(@query)
-                            .sorted_by(@sort)
-                            .page(params[:page]).per(PER_PAGE)
+      filtered = filtered_announcements
+      @counts = { 'current' => filtered.current.count, 'archive' => filtered.outdated.count }
+      scope = @tab == 'archive' ? filtered.outdated : filtered.current
+      @sale_announcements = scope.sorted_by(@sort).page(params[:page]).per(PER_PAGE)
     end
 
     def show; end
@@ -57,6 +58,13 @@ module Olx
       redirect_to olx_sale_announcements_path, notice: "Usunięto ogłoszenie"
     end
 
+    def renew
+      @sale_announcement.renew!
+
+      redirect_to olx_sale_announcement_path(@sale_announcement),
+                  notice: "Ogłoszenie jest ważne do #{@sale_announcement.expires_at.to_date.strftime('%d.%m.%Y')}"
+    end
+
     private
 
     def require_login
@@ -67,10 +75,11 @@ module Olx
       @sale_announcement = Olx::SaleAnnouncementRecord.find(params[:id])
     end
 
-    # Active announcements for everybody, plus the signed-in user's own archived ones.
-    def visible_announcements
+    # Everything the search box and "only mine" narrow down; the tab (current / archive) is applied on top.
+    def filtered_announcements
       scope = ::Olx::SaleAnnouncementRecord.includes(:user, :photos)
-      @mine ? scope.where(user: current_user) : scope.visible_to(current_user)
+      scope = scope.where(user: current_user) if @mine
+      scope.matching(@query)
     end
 
     def announcement_params

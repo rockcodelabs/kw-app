@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_03_170000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_06_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -1038,6 +1038,9 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_03_170000) do
     t.boolean "archived", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "expiry_reminder_sent_at"
+    t.index ["expires_at"], name: "index_sale_announcements_on_expires_at"
     t.index ["user_id"], name: "index_sale_announcements_on_user_id"
   end
 

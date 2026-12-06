@@ -1,0 +1,24 @@
+p= "Cześć #{@announcement.user.first_name},"
+
+p
+  | Twoje ogłoszenie w Giełdzie Klubowej
+  b= " „#{@announcement.name}” "
+  = "wygasa #{l(@announcement.expires_at.to_date)} (za #{@days_left} #{@days_left == 1 ? 'dzień' : 'dni'})."
+
+p
+  | Ogłoszenia w Giełdzie są ważne 90 dni. Po tym czasie przechodzą do archiwum (zakładka
+  b  Nieaktualne i przeterminowane
+  | ), gdzie nadal da się je obejrzeć, ale nie są już na liście głównej ani na stronie głównej panelu.
+
+p
+  | Jeśli ogłoszenie jest nadal aktualne, wejdź w nie i kliknij
+  b  Przedłuż ważność
+  | , a będzie ważne kolejne 90 dni:
+
+p= link_to 'Otwórz ogłoszenie', olx_sale_announcement_url(@announcement)
+
+p Jeśli już nie jest aktualne (np. sprzedałeś rzecz), nic nie musisz robić, samo przejdzie do archiwum.
+
+p
+  i
+    small Giełda Klubowa, Klub Wysokogórski Kraków

@@ -46,13 +46,23 @@ RSpec.describe 'Homepage Giełda Klubowa widget', type: :request do
     expect(widget.first.css('img')).to be_empty
   end
 
-  it 'shows at most 8 announcements, and archived ones only to their owner' do
+  it 'shows at most 8 announcements, and never archived or expired ones, not even the owner\'s own' do
     9.times { |i| Olx::SaleAnnouncementRecord.create!(name: "Ogłoszenie #{i}", user: member) }
     Olx::SaleAnnouncementRecord.create!(name: 'Stare', user: create(:user), archived: true)
+    Olx::SaleAnnouncementRecord.create!(name: 'Moje stare', user: member, archived: true)
+    Olx::SaleAnnouncementRecord.create!(name: 'Przeterminowane', user: member).update_columns(expires_at: 1.day.ago)
 
     get '/'
 
     expect(widget.size).to eq(8)
-    expect(widget.map { |a| a['title'] }).not_to include('Stare')
+    expect(widget.map { |a| a['title'] }).not_to include('Stare', 'Moje stare', 'Przeterminowane')
+  end
+
+  it 'shows nothing for the Giełda when only outdated announcements exist' do
+    Olx::SaleAnnouncementRecord.create!(name: 'Moje stare', user: member, archived: true)
+
+    get '/'
+
+    expect(widget).to be_empty
   end
 end

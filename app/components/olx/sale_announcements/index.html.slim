@@ -1,16 +1,27 @@
 .row
   .large-9.medium-8.columns
     h3 Giełda Klubowa
-    p.subheader Ogłoszenia drobne klubowiczów
+    p.subheader Ogłoszenia drobne klubowiczów (ważne 90 dni)
   .large-3.medium-4.columns.text-right
     - if user_signed_in?
       = link_to "Dodaj ogłoszenie", new_olx_sale_announcement_path, class: "button"
 
 - filtered = @query.present? || @mine
+- tab_params = { q: @query.presence, sort: (@sort unless @sort == 'newest'), mine: (@mine ? '1' : nil) }
+- archive = @tab == 'archive'
+
+.row
+  .large-12.columns
+    ul.menu.sale-tabs
+      li class=('is-active' unless archive)
+        = link_to "Aktualne (#{@counts['current']})", olx_sale_announcements_path(tab_params)
+      li class=('is-active' if archive)
+        = link_to "Nieaktualne i przeterminowane (#{@counts['archive']})", olx_sale_announcements_path(tab_params.merge(tab: 'archive'))
 
 .row
   .large-12.columns
     = form_tag olx_sale_announcements_path, method: :get, class: 'sale-search' do
+      = hidden_field_tag :tab, 'archive' if archive
       .row
         .medium-6.columns
           = search_field_tag :q, @query, placeholder: 'Szukaj w ogłoszeniach (np. czekan, lina, buty)', 'aria-label': 'Szukaj'
@@ -27,10 +38,12 @@
       - if filtered
         .row
           .large-12.columns
-            = link_to 'Wyczyść filtry', olx_sale_announcements_path
+            = link_to 'Wyczyść filtry', olx_sale_announcements_path(archive ? { tab: 'archive' } : {})
 
 .row
   .large-12.columns
+    - if archive
+      p.sale-archive-note Archiwum: ogłoszenia nieaktualne (zarchiwizowane przez ogłaszającego) i przeterminowane (minęło 90 dni). Nie są widoczne na liście głównej ani na stronie głównej.
     - if @sale_announcements.any?
       - if filtered
         p.sale-results-count = "Znaleziono: #{@sale_announcements.total_count}"
@@ -42,6 +55,10 @@
       .callout.text-center
         h5 Brak wyników
         p Spróbuj innych słów albo wyczyść filtry.
+    - elsif archive
+      .callout.text-center
+        h5 Archiwum jest puste
+        p Nie ma jeszcze nieaktualnych ani przeterminowanych ogłoszeń.
     - else
       .callout.text-center
         h5 Brak ogłoszeń

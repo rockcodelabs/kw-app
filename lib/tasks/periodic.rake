@@ -38,6 +38,13 @@ task :destroy_outdated_profiles => :environment do
   end
 end
 
+task :send_sale_announcement_expiry_reminders => :environment do
+  Healthchecks::Monitored.call(:send_sale_announcement_expiry_reminders,
+                               candidates: -> { Olx::SaleAnnouncementExpiryReminder.candidates.count }) do
+    Olx::SaleAnnouncementExpiryReminder.call
+  end
+end
+
 task :destroy_expired_events_sign_ups => :environment do
   Healthchecks::Monitored.call(:destroy_expired_events_sign_ups,
                                candidates: -> { Events::Competitions::Repository.new.expired_sign_ups.to_a.size }) do

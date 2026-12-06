@@ -1,5 +1,5 @@
 = form_for sale_announcement, as: :sale_announcement, url: path do |f|
-  - if sale_announcement.errors
+  - if sale_announcement.errors.any?
     .row
       .large-12.columns
         .callout.alert data-closable=""

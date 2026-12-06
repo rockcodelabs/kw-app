@@ -1,0 +1,7 @@
+- ::Olx::SaleAnnouncementRecord.includes(:photos).visible_to(current_user).order(updated_at: :desc, id: :desc).limit(8).each do |record|
+  - photo = record.cover_photo
+  = link_to olx_sale_announcement_path(record), class: 'sale-thumb', title: record.name do
+    - if photo
+      = image_tag photo.file.medium.url, alt: record.name, loading: 'lazy'
+    - else
+      i.fi-photo

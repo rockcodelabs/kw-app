@@ -124,7 +124,6 @@ class Ability
     can :manage, PaperTrail::Version
     cannot :destroy, Settlement::ContractRecord
     can :analiza, Settlement::ContractRecord
-    can :manage, Olx::SaleAnnouncementRecord
     can :manage, Management::SettingsRecord
   end
 

@@ -39,10 +39,14 @@
 
   .medium-5.columns
     .sale-show-panel
-      - if announcement.archived?
+      - case announcement.status
+      - when :archived
         span.label.alert Nieaktualne
-      - elsif announcement.recent?
-        span.label Nowe
+      - when :expired
+        span.label.alert Przeterminowane
+      - else
+        - if announcement.recent?
+          span.label Nowe
       .sale-show-price class=('is-undefined' if announcement.price.blank?) = sale_announcement_price(announcement)
 
       p.sale-show-meta
@@ -55,17 +59,29 @@
         b Dodano: 
         = announcement.created_at.strftime('%d.%m.%Y')
 
+      - if announcement.outdated?
+        .callout.warning.small
+          - if announcement.archived?
+            | Ogłoszenie jest nieaktualne (zarchiwizowane przez ogłaszającego) i znajduje się w archiwum.
+          - else
+            = "Ogłoszenie przeterminowało się #{announcement.expires_at.strftime('%d.%m.%Y')} i znajduje się w archiwum."
+      - else
+        p.sale-show-expiry = "Ważne do #{announcement.expires_at.strftime('%d.%m.%Y')} (jeszcze #{announcement.days_left} #{announcement.days_left == 1 ? 'dzień' : 'dni'})"
+
       - if can? :update, announcement
         = link_to 'Edytuj', edit_olx_sale_announcement_path(announcement), class: 'button expanded'
-        - if announcement.archived?
-          = button_to 'Aktywuj', olx_sale_announcement_path(announcement), method: :patch, params: { 'sale_announcement[archived]' => false }, class: 'button success expanded', form_class: 'sale-show-form'
+        - if announcement.outdated?
+          = button_to 'Aktywuj ponownie (na 90 dni)', renew_olx_sale_announcement_path(announcement), method: :patch, class: 'button success expanded', form_class: 'sale-show-form'
         - else
+          = button_to 'Przedłuż ważność (90 dni od dziś)', renew_olx_sale_announcement_path(announcement), method: :patch, class: 'button success hollow expanded', form_class: 'sale-show-form'
           = button_to 'Archiwizuj', olx_sale_announcement_path(announcement), method: :patch, params: { 'sale_announcement[archived]' => true }, class: 'button secondary expanded', form_class: 'sale-show-form'
       - if can? :destroy, announcement
         = link_to 'Usuń ogłoszenie', olx_sale_announcement_path(announcement), method: :delete, data: { confirm: 'Na pewno usunąć to ogłoszenie? Tej operacji nie można cofnąć.' }, class: 'button alert hollow expanded'
 
       - if seller != current_user
-        - if !user_signed_in?
+        - if announcement.outdated?
+          p.help-text Ogłoszenie jest nieaktualne, nie można już pisać do ogłaszającego.
+        - elsif !user_signed_in?
           .callout.small
             = link_to 'Zaloguj się', new_user_session_path
             | , aby skontaktować się z ogłaszającym.

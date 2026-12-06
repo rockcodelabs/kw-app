@@ -204,3 +204,30 @@ $sale-card-border: #e6e6e6;
     line-height: 1;
   }
 }
+
+.sale-tabs {
+  margin-bottom: 1rem;
+  border-bottom: 2px solid $sale-card-border;
+
+  li a {
+    padding: 0.6rem 1rem;
+    color: $sale-card-muted;
+    font-weight: bold;
+  }
+
+  li.is-active a {
+    color: $sale-card-text;
+    border-bottom: 3px solid $sale-card-accent;
+    margin-bottom: -2px;
+  }
+}
+
+.sale-archive-note {
+  color: $sale-card-muted;
+  font-size: 0.9rem;
+}
+
+.sale-show-expiry {
+  font-size: 0.9rem;
+  color: $sale-card-muted;
+}

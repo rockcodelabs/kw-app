@@ -1,6 +1,6 @@
 - photo = announcement.cover_photo
 .column
-  = link_to olx_sale_announcement_path(announcement), class: "sale-card#{' is-archived' if announcement.archived?}" do
+  = link_to olx_sale_announcement_path(announcement), class: "sale-card#{' is-archived' if announcement.outdated?}" do
     .sale-card-media
       - if photo
         = sale_photo_image photo, alt: announcement.name, loading: 'lazy'
@@ -8,10 +8,14 @@
         .sale-card-placeholder
           i.fi-photo
           span Brak zdjęcia
-      - if announcement.archived?
+      - case announcement.status
+      - when :archived
         span.sale-card-badge.is-archived Nieaktualne
-      - elsif announcement.recent?
-        span.sale-card-badge Nowe
+      - when :expired
+        span.sale-card-badge.is-archived Przeterminowane
+      - else
+        - if announcement.recent?
+          span.sale-card-badge Nowe
     .sale-card-body
       .sale-card-price class=('is-undefined' if announcement.price.blank?) = sale_announcement_price(announcement)
       h4.sale-card-title = announcement.name

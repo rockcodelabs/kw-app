@@ -17,9 +17,12 @@ module SaleAnnouncementsHelper
   # Messages go through the internal inbox, which is limited to active members and lists only visible, active users.
   def can_message_seller?(announcement)
     seller = announcement.user
-    return false unless user_signed_in? && seller && seller != current_user
-    return false unless can?(:create, Mailboxer::Conversation)
+    return false if announcement.outdated? || !user_signed_in? || seller.nil? || seller == current_user
 
+    can?(:create, Mailboxer::Conversation) && listed_in_inbox?(seller)
+  end
+
+  def listed_in_inbox?(seller)
     seller.kw_id.present? && !seller.hide? && seller.active?
   end
 end

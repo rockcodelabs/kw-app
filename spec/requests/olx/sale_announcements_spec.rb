@@ -60,15 +60,60 @@ RSpec.describe 'Giełda Klubowa index', type: :request do
     expect(response.body.scan('sale-card-badge').size).to eq(1)
   end
 
-  it 'shows archived announcements only to their owner, labelled as outdated' do
-    Olx::SaleAnnouncementRecord.create!(name: 'Zarchiwizowany plecak', user: owner, archived: true)
+  describe 'archive (nieaktualne i przeterminowane)' do
+    let!(:current) { Olx::SaleAnnouncementRecord.create!(name: 'Aktualny plecak', user: owner) }
+    let!(:archived) { Olx::SaleAnnouncementRecord.create!(name: 'Zarchiwizowany czekan', user: owner, archived: true) }
+    let!(:expired) do
+      Olx::SaleAnnouncementRecord.create!(name: 'Przeterminowana lina', user: owner).tap { |a| a.update_columns(expires_at: 1.day.ago) }
+    end
 
-    get olx_sale_announcements_path
-    expect(response.body).not_to include('Zarchiwizowany plecak')
+    it 'keeps outdated announcements off the main list, for guests and for their owner' do
+      get olx_sale_announcements_path
+      expect(response.body).to include('Aktualny plecak')
+      expect(response.body).not_to include('Zarchiwizowany czekan', 'Przeterminowana lina')
 
-    sign_in owner
-    get olx_sale_announcements_path
-    expect(response.body).to include('Zarchiwizowany plecak', 'Nieaktualne', 'is-archived')
+      sign_in owner
+      get olx_sale_announcements_path
+      expect(response.body).not_to include('Zarchiwizowany czekan', 'Przeterminowana lina')
+    end
+
+    it 'shows them to everybody in the archive tab, labelled by reason, and not the current ones' do
+      get olx_sale_announcements_path, params: { tab: 'archive' }
+
+      expect(response.body).to include('Zarchiwizowany czekan', 'Przeterminowana lina', 'is-archived')
+      expect(response.body).to include('Nieaktualne</span>', 'Przeterminowane</span>')
+      expect(response.body).not_to include('Aktualny plecak')
+    end
+
+    it 'shows both tabs with counts, marks the active one and keeps the search across tabs' do
+      get olx_sale_announcements_path, params: { tab: 'archive', q: 'lina', sort: 'price_asc' }
+
+      expect(response.body).to include('Aktualne (0)', 'Nieaktualne i przeterminowane (1)')
+      expect(response.body).to match(/<li class="is-active"><a href="[^"]*tab=archive/)
+      expect(response.body).to include('q=lina').and include('sort=price_asc')
+    end
+
+    it 'searches inside the archive only' do
+      get olx_sale_announcements_path, params: { tab: 'archive', q: 'czekan' }
+
+      expect(response.body).to include('Zarchiwizowany czekan', 'Znaleziono: 1')
+      expect(response.body).not_to include('Przeterminowana lina')
+    end
+
+    it 'treats an unknown tab as the main list' do
+      get olx_sale_announcements_path, params: { tab: 'whatever' }
+
+      expect(response.body).to include('Aktualny plecak')
+      expect(response.body).not_to include('Przeterminowana lina')
+    end
+
+    it 'says when the archive is empty' do
+      Olx::SaleAnnouncementRecord.where.not(id: current.id).delete_all
+
+      get olx_sale_announcements_path, params: { tab: 'archive' }
+
+      expect(response.body).to include('Archiwum jest puste')
+    end
   end
 
   it 'offers the add button only to signed-in users' do

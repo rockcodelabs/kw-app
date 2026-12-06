@@ -134,6 +134,92 @@ RSpec.describe 'Giełda Klubowa management', type: :request do
     end
   end
 
+  describe 'validity and renewing' do
+    let(:expired) { announcement.tap { |a| a.update_columns(expires_at: 2.days.ago) } }
+
+    it 'shows the expiry date and the days left on a current announcement' do
+      announcement.update_columns(expires_at: 10.days.from_now - 1.minute)
+
+      get olx_sale_announcement_path(announcement)
+
+      expect(response.body).to include("Ważne do #{announcement.reload.expires_at.strftime('%d.%m.%Y')} (jeszcze 10 dni)")
+    end
+
+    it 'tells everybody an expired announcement is in the archive, and offers no contact' do
+      sign_in create(:user, :with_membership, :with_profile)
+
+      get olx_sale_announcement_path(expired)
+
+      expect(response.body).to include('Przeterminowane', 'znajduje się w archiwum')
+      expect(response.body).not_to include('Napisz do ogłaszającego')
+      expect(response.body).to include('nie można już pisać do ogłaszającego')
+    end
+
+    it 'tells apart an announcement archived by the owner' do
+      announcement.update!(archived: true)
+
+      get olx_sale_announcement_path(announcement)
+
+      expect(response.body).to include('zarchiwizowane przez ogłaszającego')
+    end
+
+    it 'offers the owner "Aktywuj ponownie" for an outdated announcement and "Przedłuż" for a current one' do
+      sign_in owner
+
+      get olx_sale_announcement_path(expired)
+      expect(response.body).to include('Aktywuj ponownie (na 90 dni)', renew_olx_sale_announcement_path(expired))
+      expect(response.body).not_to include('Archiwizuj')
+
+      get olx_sale_announcement_path(announcement.tap { |a| a.update_columns(expires_at: 30.days.from_now) })
+      expect(response.body).to include('Przedłuż ważność (90 dni od dziś)', 'Archiwizuj')
+    end
+
+    it 'lets the owner renew an expired announcement, which returns to the main list' do
+      sign_in owner
+
+      patch renew_olx_sale_announcement_path(expired)
+
+      expect(response).to redirect_to(olx_sale_announcement_path(expired))
+      expect(expired.reload.expires_at).to be > 89.days.from_now
+      get olx_sale_announcements_path
+      expect(response.body).to include('Czekan')
+    end
+
+    it 'lets the owner reactivate an archived announcement for another 90 days' do
+      announcement.update!(archived: true)
+      announcement.update_columns(expires_at: 5.days.ago)
+      sign_in owner
+
+      patch renew_olx_sale_announcement_path(announcement)
+
+      expect(announcement.reload).to have_attributes(archived: false, status: :current)
+    end
+
+    it 'lets an admin renew, but not another user or a guest' do
+      expired
+
+      patch renew_olx_sale_announcement_path(expired)
+      expect(response).to redirect_to(root_path)
+
+      sign_in other
+      patch renew_olx_sale_announcement_path(expired)
+      expect(expired.reload.status).to eq(:expired)
+
+      sign_in create(:user, :admin)
+      patch renew_olx_sale_announcement_path(expired)
+      expect(expired.reload.status).to eq(:current)
+    end
+
+    it 'does not extend the validity when the owner only edits the announcement' do
+      announcement.update_columns(expires_at: 3.days.from_now)
+      sign_in owner
+
+      patch olx_sale_announcement_path(announcement), params: { sale_announcement: { name: 'Nowa nazwa' } }
+
+      expect(announcement.reload.expires_at).to be_within(1.second).of(3.days.from_now)
+    end
+  end
+
   describe 'index search and pagination' do
     before do
       Olx::SaleAnnouncementRecord.create!(name: 'Czekan Petzl', price: 300, user: owner)
@@ -159,14 +245,18 @@ RSpec.describe 'Giełda Klubowa management', type: :request do
       expect(response.body.index('Lina Beal')).to be < response.body.index('Czekan Petzl')
     end
 
-    it 'shows only my announcements, including archived ones, when asked' do
+    it 'shows only my announcements in each tab when asked' do
       Olx::SaleAnnouncementRecord.create!(name: 'Stary kask', user: owner, archived: true)
+      Olx::SaleAnnouncementRecord.create!(name: 'Cudzy kask', user: other, archived: true)
       sign_in owner
 
       get olx_sale_announcements_path, params: { mine: '1' }
+      expect(response.body).to include('Czekan Petzl')
+      expect(response.body).not_to include('Lina Beal', 'Stary kask')
 
-      expect(response.body).to include('Czekan Petzl', 'Stary kask')
-      expect(response.body).not_to include('Lina Beal')
+      get olx_sale_announcements_path, params: { mine: '1', tab: 'archive' }
+      expect(response.body).to include('Stary kask')
+      expect(response.body).not_to include('Cudzy kask', 'Czekan Petzl')
     end
 
     it 'ignores the "mine" filter for guests' do

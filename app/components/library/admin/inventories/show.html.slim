@@ -13,7 +13,7 @@
   = render 'library/admin/inventories/lookup_form', inventory: @inventory, lookup_number: @lookup_number, autofocus: @lookup_item.blank? && @title_query.blank?
 
   - if @lookup_item
-    = render 'library/admin/inventories/book_screen', item: @lookup_item, inventory: @inventory
+    = render 'library/admin/inventories/book_screen', item: @lookup_item, inventory: @inventory, regions: @regions
   - elsif @lookup_candidates
     = render 'library/admin/inventories/candidates', candidates: @lookup_candidates, inventory: @inventory, number: @lookup_number
   - elsif @unknown_number
@@ -30,7 +30,7 @@
 
   - show_new_item_form = params[:new_item].present? || (@show_new_item_form && !@unknown_number)
   - if show_new_item_form
-    = render 'library/admin/inventories/new_item_form', item: @new_item, inventory: @inventory, next_number: @next_number
+    = render 'library/admin/inventories/new_item_form', item: @new_item, inventory: @inventory, next_number: @next_number, regions: @regions
   - elsif !@lookup_item && !@unknown_number && @title_query.blank?
     .library-actions
       = link_to 'Nowa książka', admin_inventory_path(@inventory, new_item: 1), class: 'library-button library-button--secondary library-button--block'

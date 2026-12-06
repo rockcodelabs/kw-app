@@ -19,15 +19,18 @@
             .large-2.columns
               = f.label :item_id_eq, 'Numer egzemplarza'
               = f.search_field :item_id_eq
-            .large-4.columns
+            .large-3.columns
               = f.label :title_or_description_or_autors_cont, 'Wyszukaj po tytule'
               = f.search_field :title_or_description_cont
-            .large-3.columns
+            .large-2.columns
               = f.label :authors_name_cont, 'Autor'
               = f.search_field :authors_name_cont
-            .large-3.columns
+            .large-2.columns
               = label_tag 'q_with_country', 'Kraj'
               = select_tag 'q[with_country]', options_for_select(@country_options.map { |name, count| [Library::CountryFlag.option_label(name, count), name] }, params.dig(:q, :with_country)), include_blank: 'Wszystkie kraje', id: 'q_with_country'
+            .large-3.columns
+              = label_tag 'q_with_region', 'Półka'
+              = select_tag 'q[with_region]', options_for_select(@region_options.map { |region, count| ["#{region.label} (#{count})", region.id] }, params.dig(:q, :with_region)), include_blank: 'Wszystkie półki', id: 'q_with_region'
           .row
             .large-2.large-offset-8.columns
               = link_to 'Regulamin', '/biblioteka/regulamin', class: 'button expanded alert'

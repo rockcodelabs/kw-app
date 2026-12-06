@@ -107,6 +107,85 @@ RSpec.describe 'Library member index', type: :request do
     end
   end
 
+  describe 'shelf filter' do
+    let!(:balkans) { create(:library_region, name: 'Bałkany', shelf_number: 4, countries: %w[Serbia]) }
+    let!(:poland) { create(:library_region, name: 'Polska', shelf_number: 2, countries: %w[Polska]) }
+    let!(:unused) { create(:library_region, name: 'Azja', shelf_number: 10) }
+    let!(:serbia_guide) { create(:library_item, :guide, title: 'Serbia wspinaczkowa', shelf: balkans) }
+    let!(:serbia_guide_two) { create(:library_item, :guide, title: 'Durmitor', shelf: balkans) }
+    let!(:tatra_guide) { create(:library_item, :guide, title: 'Tatry Wysokie', shelf: poland) }
+    let!(:book) { create(:library_item, :book, title: 'Technika lodowa') }
+
+    let(:select) { Nokogiri::HTML(response.body).at_css('select#q_with_region') }
+
+    it 'lists only the shelves in use, in shelf order, with the number of books, after a blank option' do
+      get library_items_path
+
+      expect(select['name']).to eq('q[with_region]')
+      expect(select.css('option').map { |option| [option['value'], option.text] }).to eq(
+        [['', 'Wszystkie półki'],
+         [poland.id.to_s, 'Półka 2 · Polska (1)'],
+         [balkans.id.to_s, 'Półka 4 · Bałkany (2)']]
+      )
+      expect(Nokogiri::HTML(response.body).at_css('label[for=q_with_region]').text).to eq('Półka')
+    end
+
+    it 'shows every book when no shelf is chosen, or the blank option is submitted' do
+      get library_items_path
+      expect(titles.size).to eq(4)
+
+      get library_items_path, params: { q: { with_region: '' } }
+      expect(titles.size).to eq(4)
+    end
+
+    it 'shows only the books of the chosen shelf and keeps it selected' do
+      get library_items_path, params: { q: { with_region: balkans.id } }
+
+      expect(titles).to match_array(['Serbia wspinaczkowa', 'Durmitor'])
+      expect(select.at_css('option[selected]')['value']).to eq(balkans.id.to_s)
+    end
+
+    it 'works for a shelf whose id is 1 (Ransack reads 1 as a boolean)' do
+      first = create(:library_region, id: 1, name: 'Pierwsza', shelf_number: 1)
+      on_first = create(:library_item, :guide, title: 'Na pierwszej', shelf: first)
+
+      get library_items_path, params: { q: { with_region: '1' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(titles).to eq([on_first.title])
+    end
+
+    it 'combines with the country filter and the title search' do
+      serbia_guide.update_columns(countries: %w[Serbia])
+
+      get library_items_path, params: { q: { with_region: balkans.id, with_country: 'Serbia' } }
+      expect(titles).to eq(['Serbia wspinaczkowa'])
+
+      get library_items_path, params: { q: { with_region: balkans.id, title_or_description_cont: 'Durmitor' } }
+      expect(titles).to eq(['Durmitor'])
+    end
+
+    it 'shows no books for a shelf nobody is on, without an error' do
+      get library_items_path, params: { q: { with_region: unused.id } }
+
+      expect(response).to have_http_status(:ok)
+      expect(titles).to be_empty
+    end
+
+    it 'keeps the chosen shelf in the sort links' do
+      get library_items_path, params: { q: { with_region: balkans.id } }
+
+      sort_hrefs = Nokogiri::HTML(response.body).css('thead a').map { |link| CGI.unescape(link['href']) }
+      expect(sort_hrefs).to all(include("q[with_region]=#{balkans.id}"))
+    end
+
+    it 'keeps the country filter working next to the shelf filter' do
+      get library_items_path
+
+      expect(Nokogiri::HTML(response.body).at_css('select#q_with_country')).to be_present
+    end
+  end
+
   describe 'covers' do
     let!(:covered) { create(:library_item, title: 'Z okładką') }
     let!(:cover) { create(:library_scan, :cover, item: covered) }

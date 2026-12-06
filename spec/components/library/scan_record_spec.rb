@@ -17,6 +17,13 @@ RSpec.describe Library::ScanRecord, type: :model do
     end
   end
 
+  describe '#kind_label' do
+    it 'names every kind in Polish' do
+      expect(described_class.kinds.keys.map { |kind| described_class.new(kind: kind).kind_label })
+        .to eq(['Okładka', 'Spis treści', 'Mapa', 'Inne'])
+    end
+  end
+
   describe 'validations' do
     it 'requires an image' do
       scan = build(:library_scan, image: nil)

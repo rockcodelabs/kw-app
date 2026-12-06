@@ -1,12 +1,15 @@
 / The "Etykiety" card of the book screen: print the library number and the country labels, add or remove
 / countries. Nothing is tracked: not pressing a print button means not printing.
 / frequent_countries comes from the controller (no queries in views).
+/ shelf: the guide's region (or nil), its countries are offered first as buttons.
+- shelf = local_assigns[:shelf]
 - label_path = admin_inventory_item_label_path(inventory, item.id)
 - number = item.item_id
 - countries = item.countries
 - number_job = { png: admin_inventory_item_label_path(inventory, item.id, format: :png), title: "##{number} #{item.title}", mark: nil }
 - country_jobs = countries.select { |country| Library::Label::Flags.supported?(country) }.map { |country| { png: admin_inventory_item_label_path(inventory, item.id, format: :png, country: country), title: "Kraj: #{Library::Label::Flags.code(country)}", mark: nil } }
-- chip_countries = local_assigns.fetch(:frequent_countries) - countries
+- suggested_countries = shelf ? shelf.countries : []
+- chip_countries = ((suggested_countries + local_assigns.fetch(:frequent_countries)) - countries).uniq.first([10, suggested_countries.size].max)
 - other_countries = Library::Catalog::COUNTRIES - countries - chip_countries
 
 section.library-card.library-labels data-label-printer=true aria-labelledby="book-labels-heading"
@@ -46,6 +49,8 @@ section.library-card.library-labels data-label-printer=true aria-labelledby="boo
       summary Dodaj kraj
       = form_with url: label_path, method: :patch, local: true, class: 'library-country-picker' do
         = hidden_field_tag :return_to, 'book', id: nil
+        - if (suggested_countries & chip_countries).any?
+          p.library-muted= "Z półki: #{shelf.name}"
         - if chip_countries.any?
           .library-country-chips
             - chip_countries.each do |country|

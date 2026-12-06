@@ -166,6 +166,89 @@ RSpec.describe 'Library inventory scans administration', type: :request do
       expect(item.reload.publishment_at).to eq(original_date)
     end
 
+    context 'with shelves' do
+      let(:item) { create(:library_item, :guide) }
+      let!(:balkans) { create(:library_region, name: 'Bałkany', shelf_number: 4, countries: %w[Serbia]) }
+      let!(:poland) { create(:library_region, name: 'Polska', shelf_number: 2, countries: %w[Polska]) }
+      let(:page) { Nokogiri::HTML(response.body) }
+      let(:region_select) { page.at_css("form[action='#{save_suggestion_path}'] select[name='item[region_id]']") }
+
+      def selected_option
+        region_select.at_css('option[selected]')
+      end
+
+      it 'asks the model from the title only when told so, without scan ids' do
+        allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Success({ title: 'Przewodnik' }))
+
+        post suggest_path, params: { from_title: '1' }
+
+        expect(suggest_metadata).to have_received(:call).with(item: item, scan_ids: nil, from_title: true).once
+        expect(response).to have_http_status(:ok)
+      end
+
+      it 'does not take the title path unless from_title is 1' do
+        allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Failure(:invalid_scans))
+
+        post suggest_path, params: { from_title: '0', scan_ids: [scan.id.to_s] }
+
+        expect(suggest_metadata).to have_received(:call).with(item: item, scan_ids: [scan.id.to_s]).once
+      end
+
+      it 'shows the suggested shelf preselected as a select of the shelves, marked as changed' do
+        allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Success({ title: 'Przewodnik', region: 'Bałkany' }))
+
+        post suggest_path, params: { from_title: '1' }
+
+        expect(region_select.css('option').map(&:text)).to eq(['Bez półki', 'Półka 2 · Polska', 'Półka 4 · Bałkany'])
+        expect(selected_option['value']).to eq(balkans.id.to_s)
+        expect(page.at_css('label[for=item_region_id]').text).to include('Półka')
+        expect(region_select.ancestors('.library-field').first['class']).to include('library-field--suggested')
+        expect(item.reload.shelf).to be_nil
+      end
+
+      it 'keeps the current shelf when the model suggests none, and does not mark it changed' do
+        item.update_columns(region_id: poland.id)
+        allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Success({ title: item.title, region: nil }))
+
+        post suggest_path, params: { from_title: '1' }
+
+        expect(selected_option['value']).to eq(poland.id.to_s)
+        expect(region_select.ancestors('.library-field').first['class']).not_to include('library-field--suggested')
+      end
+
+      it 'ignores a suggested name that is not a shelf any more' do
+        allow(suggest_metadata).to receive(:call).and_return(Dry::Monads.Success({ title: 'Przewodnik', region: 'Usunięta' }))
+
+        post suggest_path, params: { from_title: '1' }
+
+        expect(selected_option).to be_nil
+      end
+
+      it 'saves the chosen shelf' do
+        patch save_suggestion_path, params: { item: { title: item.title, region_id: balkans.id } }
+
+        expect(response).to have_http_status(:see_other)
+        expect(item.reload.shelf).to eq(balkans)
+      end
+
+      it 'does not save the old free-text region parameter' do
+        patch save_suggestion_path, params: { item: { title: item.title, region: 'Tatry' } }
+
+        expect(response).to have_http_status(:see_other)
+        expect(item.reload.region_id).to be_nil
+      end
+
+      it 'returns 422 for a shelf on a book and keeps the choice in the form' do
+        book = create(:library_item, :book)
+
+        patch save_suggestion_admin_inventory_item_scans_path(inventory, book.id), params: { item: { title: book.title, region_id: balkans.id } }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.body).to include('Półkę ma tylko przewodnik.')
+        expect(book.reload.shelf).to be_nil
+      end
+    end
+
     shared_examples 'blocked catalog suggestions' do
       it 'redirects suggestion requests without calling OpenAI' do
         post suggest_path, params: { scan_ids: [scan.id.to_s] }

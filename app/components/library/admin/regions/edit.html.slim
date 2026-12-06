@@ -1,0 +1,6 @@
+- content_for :title, 'Edycja półki - Biblioteka KW Kraków'
+
+header.library-page-header
+  h1= "Edycja: #{@region.name_was.presence || @region.name}"
+
+= render 'library/admin/regions/form', region: @region, country_owners: @country_owners, url: admin_region_path(@region), method: :patch

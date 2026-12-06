@@ -9,12 +9,14 @@ module Library
       lodowy jaskiniowy ferraty rowerowy inny
     ].freeze
 
-    COUNTRIES = %w[
-      Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania
-      Andora Portugalia Słowenia Chorwacja Czarnogóra Albania Bułgaria Rumunia
-      Ukraina Grecja Turcja Gruzja Norwegia Szwecja Islandia Maroko Tanzania
-      Kenia Nepal Indie Pakistan Chiny Kirgistan Kazachstan Peru Boliwia
-      Argentyna Chile Ekwador Meksyk USA Kanada Jordania Antarktyda
+    COUNTRIES = [
+      *%w[Polska Słowacja Czechy Austria Niemcy Szwajcaria Włochy Francja Hiszpania Andora Portugalia Słowenia Chorwacja Czarnogóra Serbia],
+      'Bośnia i Hercegowina',
+      *%w[
+        Albania Bułgaria Rumunia Ukraina Grecja Turcja Cypr Malta Gruzja Norwegia Szwecja Dania Finlandia Islandia
+        Maroko Tanzania Kenia Nepal Indie Pakistan Chiny Kirgistan Kazachstan Peru Boliwia
+        Argentyna Chile Ekwador Meksyk USA Kanada Jordania Antarktyda
+      ]
     ].freeze
   end
 end

@@ -24,8 +24,9 @@ RSpec.describe 'Library Turbo compatibility', type: :request do
   it 'opts the AI suggestion form out of Turbo on the book screen' do
     forms = suggestion_forms(lookup_admin_inventory_path(inventory, number: item.item_id, selected_item_id: item.id))
 
-    expect(forms.size).to eq(1)
-    expect(forms.first['data-turbo']).to eq('false')
+    # The photo form and the title form ("Podpowiedz z tytułu"); both render a page, so both opt out.
+    expect(forms.size).to eq(2)
+    expect(forms.map { |form| form['data-turbo'] }).to all(eq('false'))
   end
 
   it 'opts the AI suggestion form out of Turbo in the photo manager' do

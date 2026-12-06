@@ -76,6 +76,7 @@ end
 scope module: 'library' do
   namespace :admin do
     resources :tags
+    resources :regions, only: %i[index new create edit update destroy]
     resources :inventories, only: %i[index show create] do
       member do
         get :lookup
@@ -85,6 +86,8 @@ scope module: 'library' do
 
       resources :items, only: [] do
         resource :label, only: %i[show update], controller: :item_labels
+        resource :region, only: :update, controller: :item_regions
+        resource :year, only: :update, controller: :item_years
         resources :scans, only: %i[create update destroy], controller: :inventory_scans do
           get :show, on: :collection, path: '', as: ''
           post :suggest, on: :collection

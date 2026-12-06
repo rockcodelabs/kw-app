@@ -3,7 +3,13 @@
 require 'rails_helper'
 
 RSpec.describe Library::Inventory::VisionClient do
-  subject(:result) { described_class.new(api_key: api_key, model: 'test-model').call(images: images, tags: tags) }
+  subject(:result) do
+    described_class.new(api_key: api_key, model: 'test-model')
+                   .call(images: images, tags: tags, regions: regions, item_text: item_text)
+  end
+
+  let(:regions) { [] }
+  let(:item_text) { nil }
 
   let(:api_key) { 'test-key' }
   let(:endpoint) { 'https://api.openai.com/v1/responses' }
@@ -49,9 +55,10 @@ RSpec.describe Library::Inventory::VisionClient do
       expect(schema).to include('type' => 'object', 'additionalProperties' => false)
       expect(schema.fetch('required')).to match_array(metadata.keys)
       expect(schema.fetch('properties')).to eq(
-        %w[title original_title publisher edition_info doc_type region description notes]
+        %w[title original_title publisher edition_info doc_type description notes]
           .index_with { { 'type' => %w[string null] } }
-          .merge('year' => { 'type' => %w[integer null] },
+          .merge('region' => { 'type' => %w[string null], 'enum' => [nil] },
+                 'year' => { 'type' => %w[integer null] },
                  'authors' => { 'type' => 'array', 'items' => { 'type' => 'string' } },
                  'disciplines' => { 'type' => 'array', 'items' => { 'type' => 'string' } },
                  'countries' => { 'type' => 'array', 'items' => { 'type' => 'string' } },
@@ -62,6 +69,61 @@ RSpec.describe Library::Inventory::VisionClient do
 
     expect(result.value!).to eq(metadata)
     expect(request).to have_been_requested.once
+  end
+
+  context 'with the shelves (regions) of the library' do
+    let(:regions) do
+      [{ name: 'Bałkany', countries: ['Serbia', 'Bośnia i Hercegowina'] }, { name: 'Różne', countries: [] }]
+    end
+
+    it 'lets the model choose the region only from the shelf names (or null) and shows their countries' do
+      request = stub_request(:post, endpoint)
+      request.to_return do |http|
+        payload = JSON.parse(http.body)
+        region = payload.dig('text', 'format', 'schema', 'properties', 'region')
+        expect(region).to eq('type' => %w[string null], 'enum' => ['Bałkany', 'Różne', nil])
+        catalog = payload.fetch('input').first.fetch('content').first.fetch('text')
+        expect(catalog).to include('"regions":[{"name":"Bałkany","countries":["Serbia","Bośnia i Hercegowina"]},{"name":"Różne","countries":[]}]')
+        expect(payload.fetch('instructions')).to match(/region.*only from the supplied\s+regions/m)
+        { body: completed_response({ type: 'output_text', text: metadata.merge('region' => 'Bałkany').to_json }) }
+      end
+
+      expect(result.value!['region']).to eq('Bałkany')
+      expect(request).to have_been_requested.once
+    end
+  end
+
+  context 'from the title only (no scans)' do
+    let(:images) { [] }
+    let(:item_text) { { title: 'Przewodnik po Serbii', original_title: nil, publisher: 'Explo', doc_type: 'guide' } }
+
+    it 'sends the known item data as text, no image, and tells the model to stay with it' do
+      request = stub_request(:post, endpoint)
+      request.to_return do |http|
+        payload = JSON.parse(http.body)
+        content = payload.fetch('input').first.fetch('content')
+        expect(content.size).to eq(2)
+        expect(content.map { |part| part['type'] }).to eq(%w[input_text input_text])
+        expect(content.last.fetch('text')).to include('Known item data', '"title":"Przewodnik po Serbii"', '"publisher":"Explo"')
+        expect(payload.to_s).not_to include('input_image')
+        expect(payload.fetch('instructions')).to include('When no scans are supplied')
+        { body: completed_response({ type: 'output_text', text: metadata.to_json }) }
+      end
+
+      expect(result).to be_success
+      expect(request).to have_been_requested.once
+    end
+  end
+
+  it 'sends no item data when none is given (photo path unchanged)' do
+    request = stub_request(:post, endpoint)
+    request.to_return do |http|
+      content = JSON.parse(http.body).fetch('input').first.fetch('content')
+      expect(content.map { |part| part['text'].to_s }.join).not_to include('Known item data')
+      { body: completed_response({ type: 'output_text', text: metadata.to_json }) }
+    end
+
+    expect(result).to be_success
   end
 
   context 'without an API key' do

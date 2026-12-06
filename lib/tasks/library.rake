@@ -24,4 +24,31 @@ namespace :library do
       puts 'DRY RUN: nothing was written. Re-run with APPLY=1 to write.'
     end
   end
+
+  desc 'Create the starting shelves (regions) with their countries. Dry run unless APPLY=1'
+  task seed_regions: :environment do
+    apply = ENV['APPLY'] == '1'
+    result = Library::Regions::Operation::Seed.new.call(apply: apply)
+
+    abort "seed_regions FAILED, nothing was changed: #{result.failure.inspect}" if result.failure?
+
+    stats = result.success
+    stats[:shelves].each do |row|
+      label = format('%<number>2d. %<name>s', number: row[:number], name: row[:name])
+      if row[:action] == :conflict
+        puts "#{label}: CONFLICT, shelf number #{row[:number]} belongs to #{row[:clash_with].inspect}, skipped"
+        next
+      end
+
+      puts "#{label}: #{row[:action]}#{row[:add].any? ? ", countries to add: #{row[:add].join(', ')}" : ''}"
+      row[:skipped].each { |country, owner| puts "      skipped #{country} (already on shelf #{owner.inspect})" }
+    end
+
+    if apply
+      puts "APPLIED: #{stats[:created]} created, #{stats[:completed]} completed, #{stats[:unchanged]} unchanged, #{stats[:conflicts]} conflicts (books untouched)."
+    else
+      puts "Would create #{stats[:created]}, complete #{stats[:completed]}, leave #{stats[:unchanged]}, skip #{stats[:conflicts]} conflicts."
+      puts 'DRY RUN: nothing was written. Re-run with APPLY=1 to write.'
+    end
+  end
 end

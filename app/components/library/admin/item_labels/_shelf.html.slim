@@ -1,0 +1,22 @@
+/ The "Półka" card of the book screen (guides only): where the book goes back. The shelf is chosen by hand, the
+/ shelves come from the controller (no queries in views). Tapping the current shelf again takes the guide off it.
+- current = regions.find { |region| region.id == item.region_id }
+
+section.library-card.library-shelf aria-labelledby="book-shelf-heading"
+  h2#book-shelf-heading.library-card__title Półka
+  p.library-shelf__current= current ? current.label : 'Nie wybrano półki'
+
+  - if regions.empty?
+    p.library-muted
+      | Nie ma jeszcze żadnych półek.
+      = ' '
+      = link_to 'Dodaj półki', admin_regions_path
+  - else
+    details.library-details.library-shelf-details open=current.nil?
+      summary= current ? 'Zmień półkę' : 'Wybierz półkę'
+      = form_with url: admin_inventory_item_region_path(inventory, item.id), method: :patch, local: true, class: 'library-shelf-picker' do
+        .library-shelf-buttons
+          - regions.each do |region|
+            - selected = region.id == current&.id
+            button.library-button type="submit" name="region_id" value=(selected ? '' : region.id) aria-pressed=selected.to_s class=(selected ? '' : 'library-button--secondary')
+              = region.label

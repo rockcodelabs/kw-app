@@ -15,17 +15,32 @@ module Library
           @client = client
         end
 
-        def call(item:, scan_ids:)
-          scans = yield selected_scans(item, scan_ids)
+        # from_title: no scans are sent; the known text data of the item is sent instead (scan_ids are ignored).
+        def call(item:, scan_ids:, from_title: false)
+          return Failure(:missing_title) if from_title && item.title.to_s.strip.empty?
+
+          scans = from_title ? [] : yield(selected_scans(item, scan_ids))
           images = scans.map { |scan| yield prepare_image(scan) }
           tags = TagRecord.order(:id).pluck(:id, :name).map { |id, name| { id: id, name: name } }
-          suggestion = yield @client.call(images: images, tags: tags)
-          result = SuggestionContract.new(tag_ids: tags.pluck(:id)).call(suggestion)
+          regions = shelves
+          suggestion = yield @client.call(images: images, tags: tags, regions: regions,
+                                          item_text: from_title ? item_text(item) : nil)
+          result = SuggestionContract.new(tag_ids: tags.pluck(:id), region_names: regions.pluck(:name)).call(suggestion)
 
           result.success? ? Success(result.to_h) : Failure([:invalid_suggestion, result.errors.to_h])
         end
 
         private
+
+        # The shelves in shelf order with their countries: what the model may choose from.
+        def shelves
+          RegionRecord.ordered.includes(:region_countries).map { |region| { name: region.name, countries: region.countries } }
+        end
+
+        def item_text(item)
+          { title: item.title, original_title: item.original_title, publisher: item.publisher,
+            edition_info: item.edition_info, doc_type: item.doc_type, countries: item.countries }
+        end
 
         def selected_scans(item, scan_ids)
           return Failure(:invalid_scans) unless item.persisted? && scan_ids.is_a?(Array) &&

@@ -33,7 +33,9 @@ module Library
       end
 
       def suggest
-        result = Inventory::Operation::SuggestMetadata.new.call(item: @item, scan_ids: params[:scan_ids])
+        options = { item: @item, scan_ids: params[:scan_ids] }
+        options[:from_title] = true if params[:from_title] == '1'
+        result = Inventory::Operation::SuggestMetadata.new.call(**options)
         if result.success?
           render_suggestion(result.success)
         else
@@ -44,7 +46,7 @@ module Library
 
       def save_suggestion
         attributes = params.require(:item).permit(
-          :title, :original_title, :publisher, :edition_info, :doc_type, :region, :description, :year,
+          :title, :original_title, :publisher, :edition_info, :doc_type, :region_id, :description, :year,
           disciplines: [], countries: [], tag_ids: []
         ).to_h.symbolize_keys
         result = Inventory::Operation::SaveSuggestion.new.call(inventory: @inventory, item: @item, attributes: attributes)
@@ -65,6 +67,7 @@ module Library
         @suggestion = suggestion
         @errors = errors
         @tags = Library::TagRecord.order(:name, :id)
+        @regions = Library::RegionRecord.ordered.to_a
         render :suggestion, status: status
       end
 

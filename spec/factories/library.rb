@@ -21,6 +21,12 @@ FactoryBot.define do
     end
   end
 
+  factory :library_region, class: 'Library::RegionRecord' do
+    sequence(:name) { |n| "Region #{n}" }
+    sequence(:shelf_number) { |n| 100 + n }
+    countries { [] }
+  end
+
   factory :library_tag, class: 'Library::TagRecord' do
     sequence(:name) { |n| "Tag #{n}" }
   end

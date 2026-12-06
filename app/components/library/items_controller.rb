@@ -11,6 +11,7 @@ module Library
       @q.sorts = 'updated_at desc' if @q.sorts.empty?
       @items = @q.result.includes(:scans, :authors).page(params[:page]).per(20)
       @country_options = ::Library::ItemRecord.country_options
+      @region_options = ::Library::ItemRecord.region_options
     end
 
     def show

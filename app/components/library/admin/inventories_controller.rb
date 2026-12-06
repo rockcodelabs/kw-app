@@ -215,6 +215,7 @@ module Library
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
         @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
         @frequent_countries = Library::ItemRecord.frequent_countries
+        @regions = Library::RegionRecord.ordered.includes(:region_countries).to_a
         result
       end
 

@@ -12,7 +12,12 @@ RSpec.describe Library::Label::Flags do
 
     it 'covers exactly the catalog countries, no extras' do
       expect(described_class::CODES.keys).to match_array(countries)
-      expect(described_class::CODES.size).to eq(43)
+      expect(described_class::CODES.size).to eq(49)
+    end
+
+    it 'has the countries added for the regions (shelves)' do
+      expect(described_class::CODES.slice('Serbia', 'Bośnia i Hercegowina', 'Cypr', 'Malta', 'Dania', 'Finlandia'))
+        .to eq('Serbia' => 'rs', 'Bośnia i Hercegowina' => 'ba', 'Cypr' => 'cy', 'Malta' => 'mt', 'Dania' => 'dk', 'Finlandia' => 'fi')
     end
 
     it 'uses unique lowercase two-letter ISO codes' do

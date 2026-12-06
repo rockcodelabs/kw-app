@@ -20,10 +20,10 @@ RSpec.describe 'olx:recreate_card_versions rake task' do
     instance_double(CarrierWave::Storage::Fog::File, exists?: exists)
   end
 
-  def uploader(original:, card:)
+  def uploader(original:, card:, cache_path: '/nonexistent/cache/dir/p.jpg')
     card_uploader = double('card', file: card.nil? ? nil : stored_file(exists: card), store!: true)
     double('uploader', file: original.nil? ? nil : stored_file(exists: original), card: card_uploader,
-                       url: url, cache!: true, cache_id: nil, cache_dir: '/nonexistent')
+                       url: url, cache!: true, path: cache_path)
   end
 
   before do
@@ -56,6 +56,36 @@ RSpec.describe 'olx:recreate_card_versions rake task' do
     run_task(uploaders)
 
     expect(a_request(:get, url)).to have_been_made.once
+  end
+
+  it 'removes the local cache directory after each photo, also when storing fails' do
+    ok = add_upload
+    failing = add_upload
+    dirs = { ok.id => Dir.mktmpdir, failing.id => Dir.mktmpdir }
+    uploaders = {
+      ok.id => uploader(original: true, card: false, cache_path: File.join(dirs[ok.id], 'p.jpg')),
+      failing.id => uploader(original: true, card: false, cache_path: File.join(dirs[failing.id], 'p.jpg'))
+    }
+    allow(uploaders[failing.id].card).to receive(:store!).and_raise(StandardError, 'bucket down')
+
+    run_task(uploaders)
+
+    expect(dirs.values.map { |dir| Dir.exist?(dir) }).to eq([false, false])
+  end
+
+  # The doubles above cannot notice a call to a non-public CarrierWave method (the first production run did).
+  it 'only uses the public API of the real uploader and can clean its cache' do
+    png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+    real = Storage::UploadRecord.new(content_type: 'image/png', uploadable_type: 'Olx::SaleAnnouncementRecord',
+                                     uploadable_id: 1).file
+
+    real.cache!(CarrierWave::SanitizedFile.new(tempfile: StringIO.new(png), filename: 'p.png', content_type: 'image/png'))
+    cache_path = File.dirname(real.path)
+
+    expect(real.card).to respond_to(:store!)
+    expect(Dir.exist?(cache_path)).to be(true)
+    FileUtils.rm_rf(cache_path)
+    expect(Dir.exist?(cache_path)).to be(false)
   end
 
   it 'ignores non-image uploads and uploads of other records' do

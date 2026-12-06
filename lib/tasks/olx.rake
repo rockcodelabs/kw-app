@@ -17,6 +17,7 @@ namespace :olx do
 
     scope.find_each.with_index(1) do |upload, index|
       file = upload.file
+      cache_path = nil
       result =
         if !file.file&.exists?
           :missing_original
@@ -30,6 +31,7 @@ namespace :olx do
             CarrierWave::SanitizedFile.new(tempfile: StringIO.new(response.body), filename: upload[:file],
                                            content_type: upload.content_type)
           )
+          cache_path = File.dirname(file.path)
           file.card.store!
           :created
         end
@@ -39,7 +41,7 @@ namespace :olx do
       counts[:failed] += 1
       puts "[#{index}/#{total}] #{upload.id} FAILED: #{e.class}: #{e.message}"
     ensure
-      FileUtils.rm_rf(File.join(file.cache_dir, file.cache_id)) if file&.cache_id.present?
+      FileUtils.rm_rf(cache_path) if cache_path
     end
 
     puts "Done (#{total} photos): #{counts[:created]} created, #{counts[:already_present]} already had it, " \

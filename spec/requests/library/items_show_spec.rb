@@ -52,6 +52,29 @@ RSpec.describe 'Library member show page', type: :request do
     end
   end
 
+  describe 'shelf' do
+    it 'shows the shelf of a guide with its number and name' do
+      region = create(:library_region, name: 'Bałkany', shelf_number: 4)
+      item = create(:library_item, :guide, shelf: region)
+
+      get ksiazka_path(item.slug)
+
+      row = html.css('.large-12.columns').find { |column| column.at_css('b')&.text&.strip == 'Półka:' }
+      expect(row.text.squish).to eq('Półka: 4 · Bałkany')
+    end
+
+    it 'has no shelf row for a guide without a shelf, or for a book' do
+      guide = create(:library_item, :guide)
+      book = create(:library_item, :book)
+
+      [guide, book].each do |item|
+        get ksiazka_path(item.slug)
+
+        expect(html.text).not_to include('Półka:')
+      end
+    end
+  end
+
   describe 'photo gallery' do
     let(:item) { create(:library_item, title: 'Tatry Wysokie') }
 

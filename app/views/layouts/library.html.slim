@@ -22,6 +22,7 @@ html lang="pl"
         = link_to 'Biblioteka KW Kraków', admin_inventories_path, class: 'library-shell__brand'
         nav.library-shell__nav aria-label="Nawigacja biblioteki"
           = link_to 'Katalog', biblioteka_path, data: { turbo: false }
+          = link_to 'Półki', admin_regions_path
 
     main#main-content.library-shell__main
       - flash.each do |type, message|

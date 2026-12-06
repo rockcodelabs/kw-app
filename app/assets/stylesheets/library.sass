@@ -78,6 +78,10 @@ a
   font-weight: 750
   text-decoration: none
 
+.library-shell__nav
+  display: flex
+  gap: 1rem
+
 .library-shell__nav a
   display: inline-flex
   min-height: 2.75rem
@@ -708,6 +712,36 @@ a
   grid-template-columns: repeat(2, minmax(0, 1fr))
   gap: .6rem
 
+.library-fieldset
+  margin: 0
+  padding: 0
+  border: 0
+  min-width: 0
+
+.library-shelf__current
+  margin: 0 0 .75rem
+  font-size: 1.6rem
+  font-weight: 800
+  line-height: 1.2
+
+.library-shelf-picker
+  margin: 0
+
+.library-shelf-buttons
+  display: grid
+  grid-template-columns: 1fr
+  gap: .6rem
+  margin-top: .75rem
+
+  .library-button
+    justify-content: flex-start
+    text-align: left
+
+.library-country-checks
+  display: grid
+  grid-template-columns: 1fr
+  gap: .15rem
+
 .library-printer-flip
   display: flex
   align-items: center
@@ -733,6 +767,12 @@ a
 @media (min-width: 42rem)
   .library-country-chips
     grid-template-columns: repeat(3, minmax(0, 1fr))
+
+  .library-country-checks
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+
+  .library-shelf-buttons
+    grid-template-columns: repeat(2, minmax(0, 1fr))
 
   .library-shell__main
     padding-top: 1.5rem

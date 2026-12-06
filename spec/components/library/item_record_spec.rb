@@ -245,6 +245,105 @@ RSpec.describe Library::ItemRecord, type: :model do
     end
   end
 
+  describe '#shelf' do
+    it 'is optional' do
+      expect(create(:library_item).shelf).to be_nil
+    end
+
+    it 'can be set when a guide is created' do
+      region = create(:library_region)
+
+      item = build(:library_item, :guide, shelf: region)
+
+      expect(item).to be_valid
+    end
+
+    it 'is refused on a new book or magazine' do
+      region = create(:library_region)
+
+      %i[book magazine].each do |type|
+        item = build(:library_item, type, shelf: region)
+
+        expect(item).not_to be_valid
+        expect(item.errors[:base]).to eq(['Półkę ma tylko przewodnik'])
+      end
+    end
+
+    it 'is refused on a new guide when the shelf does not exist' do
+      item = build(:library_item, :guide, region_id: 999_999)
+
+      expect(item).not_to be_valid
+      expect(item.errors[:base]).to eq(['Wybierz półkę z listy'])
+    end
+
+    it 'does not block editing an existing item whose type changes (the rule is for new items only)' do
+      region = create(:library_region)
+      item = create(:library_item, :guide, shelf: region)
+
+      expect(item.update(doc_type: :book)).to be(true)
+    end
+
+    it 'is stored in region_id and read back through the association' do
+      region = create(:library_region)
+      item = create(:library_item, :guide, shelf: region)
+
+      expect(item.reload.shelf).to eq(region)
+      expect(item.region_id).to eq(region.id)
+    end
+
+    it 'no longer has the old free-text region attribute' do
+      expect(described_class.column_names).not_to include('region')
+      expect(described_class.new).not_to respond_to(:region)
+    end
+  end
+
+  describe '.with_region' do
+    it 'works through Ransack for a shelf whose id Ransack would read as a boolean (1 and "1")' do
+      shelf = create(:library_region, id: 1)
+      on_shelf = create(:library_item, :guide, shelf: shelf)
+      create(:library_item, :guide)
+
+      expect(described_class.ransack(with_region: 1).result).to contain_exactly(on_shelf)
+      expect(described_class.ransack(with_region: '1').result).to contain_exactly(on_shelf)
+    end
+    it 'returns the items on the shelf only' do
+      shelf = create(:library_region)
+      on_shelf = create(:library_item, :guide, shelf: shelf)
+      create(:library_item, :guide, shelf: create(:library_region))
+      create(:library_item, :guide)
+
+      expect(described_class.with_region(shelf.id)).to contain_exactly(on_shelf)
+    end
+
+    it 'is available to Ransack, and a blank value does not filter' do
+      shelf = create(:library_region)
+      on_shelf = create(:library_item, :guide, shelf: shelf)
+      other = create(:library_item, :guide)
+
+      expect(described_class.ransack(with_region: shelf.id).result).to contain_exactly(on_shelf)
+      expect(described_class.ransack(with_region: '').result).to contain_exactly(on_shelf, other)
+    end
+  end
+
+  describe '.region_options' do
+    it 'is empty when no item is on a shelf' do
+      create(:library_region)
+      create(:library_item, :guide)
+
+      expect(described_class.region_options).to eq([])
+    end
+
+    it 'lists only the shelves in use with the number of items, in shelf order' do
+      second = create(:library_region, shelf_number: 9)
+      first = create(:library_region, shelf_number: 2)
+      create(:library_region, shelf_number: 5)
+      create_list(:library_item, 2, :guide, shelf: second)
+      create(:library_item, :guide, shelf: first)
+
+      expect(described_class.region_options).to eq([[first, 1], [second, 2]])
+    end
+  end
+
   describe '.country_options' do
     it 'is empty when no book has a country' do
       create(:library_item)

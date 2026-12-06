@@ -3,11 +3,18 @@
 - kind_labels = { 'cover' => 'Okładka', 'contents' => 'Spis treści', 'map' => 'Mapa', 'other' => 'Inne' }
 - tile_scan_ids = %w[cover contents].filter_map { |kind| scans.find { |entry| entry.kind == kind }&.id }
 - extra_scans = scans.reject { |entry| tile_scan_ids.include?(entry.id) }
+- shelf = item.guide? ? regions.find { |region| region.id == item.region_id } : nil
 
 .library-book-screen
   = render 'library/admin/inventories/item_card', item: item, inventory: inventory
 
-  = render 'library/admin/item_labels/section', item: item, inventory: inventory, frequent_countries: @frequent_countries
+  - if item.guide?
+    = render 'library/admin/item_labels/shelf', item: item, inventory: inventory, regions: regions
+
+  - if item.publishment_at.nil?
+    = render 'library/admin/inventories/year_card', item: item, inventory: inventory
+
+  = render 'library/admin/item_labels/section', item: item, inventory: inventory, frequent_countries: @frequent_countries, shelf: shelf
 
   section.library-card aria-labelledby="book-photos-heading"
     h2#book-photos-heading.library-visually-hidden Zdjęcia
@@ -42,3 +49,9 @@
           = hidden_field_tag 'scan_ids[]', scan.id, id: "book-ai-scan-#{scan.id}"
         = submit_tag 'Uzupełnij dane z AI', class: 'library-button library-button--secondary library-button--block'
         small.library-muted Wysyła zdjęcia do OpenAI.
+
+    - if item.title.present?
+      = form_with url: suggest_admin_inventory_item_scans_path(inventory, item.id), method: :post, local: true, class: 'library-form library-book-screen__ai', data: { turbo: false } do
+        = hidden_field_tag :from_title, '1', id: nil
+        = submit_tag 'Podpowiedz z tytułu', class: 'library-button library-button--secondary library-button--block'
+        small.library-muted Wysyła tytuł do OpenAI.

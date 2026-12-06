@@ -27,6 +27,12 @@
           b Kraj: 
           = render 'library/items/flags', countries: @item.countries, names: true
 
+    - if @item.guide? && @item.shelf
+      .row
+        .large-12.columns
+          b Półka:
+          = " #{@item.shelf.shelf_number} · #{@item.shelf.name}"
+
     .row
       .large-12.columns
         b Tagi: 

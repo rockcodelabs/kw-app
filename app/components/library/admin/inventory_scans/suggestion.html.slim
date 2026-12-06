@@ -1,7 +1,8 @@
 - content_for :title, 'Propozycja danych katalogowych - Inwentaryzacja'
 - doc_types = [['Książka', 'book'], ['Przewodnik', 'guide'], ['Czasopismo', 'magazine']]
-- fields = { title: 'Tytuł polski', original_title: 'Tytuł oryginalny', publisher: 'Wydawnictwo', edition_info: 'Informacja o wydaniu', doc_type: 'Rodzaj', region: 'Region', year: 'Rok wydania', description: 'Opis' }
+- fields = { title: 'Tytuł polski', original_title: 'Tytuł oryginalny', publisher: 'Wydawnictwo', edition_info: 'Informacja o wydaniu', doc_type: 'Rodzaj', region: 'Półka (tylko przewodniki)', year: 'Rok wydania', description: 'Opis' }
 - choice_fields = { disciplines: ['Dyscypliny', Library::Catalog::DISCIPLINES], countries: ['Kraje', Library::Catalog::COUNTRIES], tag_ids: ['Tagi', @tags.map { |tag| [tag.name, tag.id] }] }
+- suggested_region_id = @suggestion[:region].present? ? @regions.find { |region| region.name == @suggestion[:region] }&.id : nil
 
 
 header.library-page-header
@@ -20,17 +21,20 @@ section.library-card aria-labelledby="suggestion-edit-heading"
   h2#suggestion-edit-heading.library-card__title Dane do zapisania
   = form_with scope: :item, url: save_suggestion_admin_inventory_item_scans_path(@inventory, @item.id), method: :patch, local: true, class: 'library-form library-form--two-columns' do |form|
     - fields.each do |field, label|
-      - current = field == :year ? @item.publishment_at&.year : @item.public_send(field)
-      - suggested = @suggestion[field]
-      - value = @errors.present? ? @suggestion.fetch(field, current) : (suggested.presence || current)
+      - current = field == :year ? @item.publishment_at&.year : (field == :region ? @item.region_id : @item.public_send(field))
+      - suggested = field == :region ? suggested_region_id : @suggestion[field]
+      - value = @errors.present? ? @suggestion.fetch(field == :region ? :region_id : field, current) : (suggested.presence || current)
       - changed = value.to_s != current.to_s
       - wide = %i[title description].include?(field)
+      - input_id = field == :region ? 'item_region_id' : "item_#{field}"
       .library-field class=[('library-field--wide' if wide), ('library-field--suggested' if changed)]
-        = form.label field, label, for: "item_#{field}"
+        = form.label field, label, for: input_id
         - if changed
           small.library-suggestion-change Różni się od bieżącej wartości
         - if field == :doc_type
           = form.select field, doc_types, { selected: value, include_blank: 'Wybierz rodzaj' }, id: "item_#{field}"
+        - elsif field == :region
+          = form.select :region_id, @regions.map { |region| [region.label, region.id] }, { selected: value.presence&.to_i, include_blank: 'Bez półki' }, id: input_id
         - elsif field == :description
           = form.text_area field, value: value.to_s, id: "item_#{field}", rows: 5
         - elsif field == :year

@@ -47,7 +47,7 @@ module Library
       def item_params
         params.require(:item).permit(
           :title, :original_title, :description, :doc_type, :edition_info, :publisher,
-          :publishment_at, :reading_room, :region,
+          :publishment_at, :reading_room, :region_id,
           disciplines: [], countries: [], author_ids: [], tag_ids: []
         )
       end
@@ -138,6 +138,7 @@ module Library
         @next_number = Library::ItemRecord.next_number
         @recent_checks = @inventory.checks.includes(:item).order(checked_at: :desc).limit(5)
         @today_count = @inventory.checks.where(checked_at: Time.zone.now.all_day).count
+        @regions = Library::RegionRecord.ordered.to_a
         render template: 'library/admin/inventories/show', status: :unprocessable_entity
       end
 
@@ -168,7 +169,7 @@ module Library
       def item_json(item)
         item.slice(
           :id, :title, :original_title, :description, :doc_type, :edition_info, :publisher,
-          :publishment_at, :reading_room, :disciplines, :countries, :region
+          :publishment_at, :reading_room, :disciplines, :countries, :region_id
         ).merge(number: item.item_id)
       end
 

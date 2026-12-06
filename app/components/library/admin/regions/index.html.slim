@@ -1,0 +1,29 @@
+- content_for :title, 'Półki (regiony) - Biblioteka KW Kraków'
+
+header.library-page-header
+  h1 Półki (regiony)
+  p Przewodnik odkłada się na półkę swojego regionu. Region podpowiada też kraje na ekranie książki.
+
+.library-actions
+  = link_to 'Dodaj półkę', new_admin_region_path, class: 'library-button'
+
+- if @regions.empty?
+  p.library-callout role="status" Nie ma jeszcze żadnej półki.
+- else
+  section.library-card aria-labelledby="regions-heading"
+    h2#regions-heading.library-visually-hidden Półki
+    ul.library-list
+      - @regions.each do |region|
+        li.library-list__item
+          div
+            strong= region.label
+            .library-list__secondary= region.countries.any? ? region.countries.join(', ') : 'bez krajów'
+            .library-list__secondary= "Książek: #{@item_counts.fetch(region.id, 0)}"
+          .library-actions
+            = link_to 'Edytuj', edit_admin_region_path(region), class: 'library-button library-button--secondary'
+            = button_to 'Usuń', admin_region_path(region), method: :delete, class: 'library-button library-button--danger', form: { data: { turbo_confirm: "Usunąć półkę: #{region.label}?" } }
+
+- if @countries_without_region.any?
+  section.library-card.library-countries-without-region aria-labelledby="free-countries-heading"
+    h2#free-countries-heading.library-card__title Kraje bez półki
+    p.library-muted= @countries_without_region.join(', ')

@@ -19,6 +19,42 @@ RSpec.describe Library::Inventory::Operation::CreateItem do
       expect(inventory.checked_items).to contain_exactly(result.success)
     end
 
+    it 'puts a new guide on the chosen shelf' do
+      region = create(:library_region)
+
+      result = operation.call(inventory: inventory, attributes: attributes.merge(doc_type: :guide, region_id: region.id))
+
+      expect(result).to be_success
+      expect(result.success.reload.shelf).to eq(region)
+    end
+
+    it 'creates a guide without a shelf when the shelf is blank' do
+      result = operation.call(inventory: inventory, attributes: attributes.merge(doc_type: :guide, region_id: ''))
+
+      expect(result).to be_success
+      expect(result.success.shelf).to be_nil
+    end
+
+    it 'refuses a shelf for a book and creates nothing' do
+      region = create(:library_region)
+
+      result = operation.call(inventory: inventory, attributes: attributes.merge(doc_type: :book, region_id: region.id))
+
+      expect(result).to be_failure
+      expect(result.failure.first).to eq(:invalid)
+      expect(result.failure.last.errors[:base]).to eq(['Półkę ma tylko przewodnik'])
+      expect(Library::ItemRecord.count).to eq(0)
+      expect(Library::InventoryCheckRecord.count).to eq(0)
+    end
+
+    it 'refuses an unknown shelf and creates nothing' do
+      result = operation.call(inventory: inventory, attributes: attributes.merge(doc_type: :guide, region_id: 999_999))
+
+      expect(result).to be_failure
+      expect(result.failure.last.errors[:base]).to eq(['Wybierz półkę z listy'])
+      expect(Library::ItemRecord.count).to eq(0)
+    end
+
     it 'does not allow the caller to choose the physical number' do
       create(:library_item, item_id: 44)
 

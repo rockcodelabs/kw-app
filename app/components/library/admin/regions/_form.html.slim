@@ -1,0 +1,38 @@
+/ Shared by new and edit. country_owners: { 'Serbia' => 'Bałkany' }, the countries that sit on another shelf (disabled).
+- attribute_labels = { name: 'Nazwa', shelf_number: 'Numer półki' }
+- selected = region.countries
+
+section.library-card aria-labelledby="region-form-heading"
+  h2#region-form-heading.library-visually-hidden Dane półki
+
+  = form_with model: region, scope: :region, url: url, method: method, local: true, class: 'library-form' do |form|
+    - if region.errors.any?
+      .library-errors role="alert"
+        h3 Popraw dane półki
+        ul
+          - region.errors.each do |error|
+            li= %i[name shelf_number].include?(error.attribute) ? "#{attribute_labels.fetch(error.attribute)} #{error.message}" : error.message
+
+    .library-field
+      = form.label :name, 'Nazwa'
+      = form.text_field :name, required: true, autocomplete: 'off', placeholder: 'np. Bałkany'
+
+    .library-field
+      = form.label :shelf_number, 'Numer półki'
+      = form.number_field :shelf_number, required: true, min: 1, step: 1, inputmode: 'numeric'
+
+    fieldset.library-field.library-fieldset
+      legend.library-field__label Kraje
+      small.library-muted Kraj może być na jednej półce. Kraje z innych półek są wyszarzone.
+      = hidden_field_tag 'region[countries][]', '', id: nil
+      .library-country-checks
+        - Library::Catalog::COUNTRIES.each do |country|
+          - owner = country_owners[country]
+          - flag = Library::CountryFlag.emoji(country)
+          label.library-checkbox
+            = check_box_tag 'region[countries][]', country, selected.include?(country), id: nil, disabled: owner.present?
+            span= [flag, country, (owner ? "(#{owner})" : nil)].compact.join(' ')
+
+    .library-actions
+      = form.submit 'Zapisz', class: 'library-button'
+      = link_to 'Anuluj', admin_regions_path, class: 'library-button library-button--secondary'

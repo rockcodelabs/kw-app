@@ -28,7 +28,7 @@ module Library
 
         def catalog_changes(item, attributes)
           changes = attributes.slice(:title, :original_title, :publisher, :edition_info, :doc_type,
-                                     :region, :description, :disciplines, :countries, :tag_ids)
+                                     :region_id, :description, :disciplines, :countries, :tag_ids)
           if changes.key?(:doc_type)
             changes[:doc_type] = changes[:doc_type].presence
             unless changes[:doc_type].nil? || ItemRecord.doc_types.key?(changes[:doc_type])
@@ -48,18 +48,21 @@ module Library
             changes[:description] = ActionController::Base.helpers.sanitize(changes[:description])
           end
           if attributes.key?(:year)
-            changes[:publishment_at] = yield publication_date(item, attributes[:year])
+            changes[:publishment_at] = yield PublicationYear.date(item, attributes[:year])
           end
+          changes[:region_id] = yield shelf_id(item, changes) if changes.key?(:region_id)
           Success(changes)
         end
 
-        def publication_date(item, input)
-          return Success(nil) if input.blank?
+        # A blank value takes the item off its shelf. Only a guide (as it is after this save) can be on a shelf.
+        def shelf_id(item, changes)
+          return Success(nil) if changes[:region_id].blank?
 
-          year = Integer(input.to_s, 10, exception: false)
-          return Failure(['Wpisz prawidłowy rok wydania.']) unless year&.between?(1, 9999)
+          doc_type = changes.key?(:doc_type) ? changes[:doc_type] : item.doc_type
+          return Failure(['Półkę ma tylko przewodnik.']) unless doc_type.to_s == 'guide'
 
-          Success(item.publishment_at&.year == year ? item.publishment_at : Date.new(year))
+          region = RegionRecord.find_by(id: changes[:region_id].to_s)
+          region ? Success(region.id) : Failure(['Wybierz półkę z listy.'])
         end
       end
     end

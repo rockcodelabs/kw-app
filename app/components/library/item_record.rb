@@ -20,7 +20,7 @@
 #  publishment_at   :date
 #  publisher        :string
 #  reading_room     :boolean          default(FALSE), not null
-#  region           :string
+#  region_id        :bigint
 #  slug             :string           not null
 #  title            :string
 #  created_at       :datetime         not null
@@ -57,11 +57,17 @@ module Library
     has_many :inventory_checks, class_name: 'Library::InventoryCheckRecord',
                                 foreign_key: :item_id, dependent: :destroy
 
+    # The shelf (region) the item goes back to (only guides have one, see docs/LIBRARY_REGIONS_PLAN.md). Named
+    # `shelf` because a region is a physical shelf and `region` was a free-text column of this table before.
+    belongs_to :shelf, class_name: 'Library::RegionRecord', foreign_key: :region_id,
+                       inverse_of: :items, optional: true
+
     before_validation :remove_blank_catalog_values
 
     validates :title, presence: { message: 'nie może być puste' }
     validate :disciplines_in_catalog
     validate :countries_in_catalog
+    validate :shelf_for_new_guides, on: :create
 
     # Items whose library number is used more than once (302-305 and 1071 on production).
     def self.duplicated_numbers
@@ -76,7 +82,23 @@ module Library
     scope :with_country, ->(name) { where("#{quoted_table_name}.countries @> ARRAY[?]::text[]", name.to_s) }
 
     def self.ransackable_scopes(_auth_object = nil)
-      %i[with_country]
+      %i[with_country with_region]
+    end
+
+    # Ransack turns the values 1, "1", true... into `true` and then calls a scope without its argument, which
+    # would break the filter of the shelf with id 1. A region id is never a boolean, so it is passed as is.
+    def self.ransackable_scopes_skip_sanitize_args
+      %i[with_region]
+    end
+
+    # Items on the shelf with the given region id. Exposed to Ransack for the member filter.
+    scope :with_region, ->(region_id) { where(region_id: region_id) }
+
+    # Shelves that at least one item is on, as [region, number of items] in shelf order (one query).
+    def self.region_options
+      Library::RegionRecord.ordered.joins(:items).group('library_regions.id')
+                           .select('library_regions.*, COUNT(library_items.id) AS items_count')
+                           .map { |region| [region, region.items_count] }
     end
 
     # Countries that at least one book has, as [name, number of books] in catalog order (one query).
@@ -166,6 +188,18 @@ module Library
     def countries_in_catalog
       invalid = countries - Catalog::COUNTRIES
       errors.add(:countries, "zawiera nieznane kraje: #{invalid.join(', ')}") if invalid.any?
+    end
+
+    # Only guides have a shelf, and the shelf must exist. Checked for new items only, so editing an old item
+    # (for example changing its type) is never blocked by it; later changes go through UpdateRegion.
+    def shelf_for_new_guides
+      return if region_id.blank?
+
+      if !guide?
+        errors.add(:base, 'Półkę ma tylko przewodnik')
+      elsif shelf.nil?
+        errors.add(:base, 'Wybierz półkę z listy')
+      end
     end
   end
 end

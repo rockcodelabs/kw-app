@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Library::Inventory::SuggestionContract do
-  subject(:contract) { described_class.new(tag_ids: [7, 12]) }
+  subject(:contract) { described_class.new(tag_ids: [7, 12], region_names: %w[Tatry Bałkany]) }
 
   let(:suggestion) do
     {
@@ -56,5 +56,27 @@ RSpec.describe Library::Inventory::SuggestionContract do
     result = contract.call(suggestion.merge('tag_ids' => [12, 99]))
 
     expect(result.errors.to_h.keys).to contain_exactly(:tag_ids)
+  end
+
+  describe 'region (the shelf)' do
+    it 'accepts a shelf name from the injected list and null' do
+      expect(contract.call(suggestion.merge('region' => 'Bałkany'))).to be_success
+      expect(contract.call(suggestion.merge('region' => nil))).to be_success
+    end
+
+    it 'rejects a name that is not a shelf, whatever the case' do
+      %w[Alpy bałkany].each do |name|
+        result = contract.call(suggestion.merge('region' => name))
+
+        expect(result.errors.to_h.keys).to contain_exactly(:region)
+      end
+    end
+
+    it 'accepts no region at all when there are no shelves, and rejects any name' do
+      empty = described_class.new(tag_ids: [7, 12])
+
+      expect(empty.call(suggestion.merge('region' => nil))).to be_success
+      expect(empty.call(suggestion.merge('region' => 'Tatry')).errors.to_h.keys).to contain_exactly(:region)
+    end
   end
 end

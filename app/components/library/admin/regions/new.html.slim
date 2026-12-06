@@ -1,0 +1,6 @@
+- content_for :title, 'Nowa półka - Biblioteka KW Kraków'
+
+header.library-page-header
+  h1 Nowa półka
+
+= render 'library/admin/regions/form', region: @region, country_owners: @country_owners, url: admin_regions_path, method: :post

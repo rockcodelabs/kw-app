@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_03_150000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_03_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -522,10 +522,29 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_03_150000) do
     t.string "publisher"
     t.text "disciplines", default: [], null: false, array: true
     t.text "countries", default: [], null: false, array: true
-    t.string "region"
     t.datetime "label_printed_at"
     t.integer "label_status", default: 0, null: false
     t.boolean "flag_needed", default: false, null: false
+    t.bigint "region_id"
+    t.index ["region_id"], name: "index_library_items_on_region_id"
+  end
+
+  create_table "library_region_countries", force: :cascade do |t|
+    t.bigint "region_id", null: false
+    t.string "country", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country"], name: "index_library_region_countries_on_country", unique: true
+    t.index ["region_id"], name: "index_library_region_countries_on_region_id"
+  end
+
+  create_table "library_regions", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "shelf_number", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_library_regions_on_name", unique: true
+    t.index ["shelf_number"], name: "index_library_regions_on_shelf_number", unique: true
   end
 
   create_table "library_tags", force: :cascade do |t|
@@ -1398,6 +1417,8 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_03_150000) do
   add_foreign_key "library_inventory_checks", "library_inventories", column: "inventory_id"
   add_foreign_key "library_inventory_checks", "library_items", column: "item_id"
   add_foreign_key "library_item_scans", "library_items", column: "item_id"
+  add_foreign_key "library_items", "library_regions", column: "region_id", on_delete: :restrict
+  add_foreign_key "library_region_countries", "library_regions", column: "region_id"
   add_foreign_key "likes", "users"
   add_foreign_key "mailboxer_conversation_opt_outs", "mailboxer_conversations", column: "conversation_id", name: "mb_opt_outs_on_conversations_id"
   add_foreign_key "mailboxer_notifications", "mailboxer_conversations", column: "conversation_id", name: "notifications_on_conversation_id"

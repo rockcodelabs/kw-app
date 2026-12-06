@@ -31,6 +31,10 @@ section.library-card aria-labelledby="new-item-heading"
       = form.text_field :edition_info, autocomplete: 'off'
 
     .library-field.library-field--wide
+      = form.label :region_id, 'Półka (tylko przewodniki)'
+      = form.select :region_id, regions.map { |region| [region.label, region.id] }, { include_blank: 'Bez półki' }
+
+    .library-field.library-field--wide
       label.library-checkbox
         = form.check_box :reading_room
         span Tylko do korzystania w czytelni

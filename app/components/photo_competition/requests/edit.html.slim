@@ -1,0 +1,30 @@
+.row
+  .large-12.columns
+    h3 = @edition.name
+
+.row
+  .large-6.columns
+    h4 Zmień kategorię zdjęcia
+    .callout.primary
+      | Kategorię możesz zmienić do momentu zaakceptowania zdjęcia przez administratora.
+    = form_for @request, as: :request, url: edition_request_path(edition_id: @edition.code, id: @request.id), method: :patch do |f|
+      - if @request.errors.any?
+        .callout.alert
+          ul
+            - @request.errors.full_messages.each do |msg|
+              li= msg
+
+      b Tytuł zdjęcia:
+      =< @request.title
+      br
+      b= f.label :category_record_id, "Kategoria"
+      = f.select :category_record_id, @edition.categories.map { |c| [c.name, c.id] }
+
+      .row
+        .large-6.columns
+          = f.submit 'Zapisz kategorię', class: 'button large expanded'
+        .large-6.columns
+          = link_to 'Anuluj', new_edition_request_path(edition_id: @edition.code), class: 'button large secondary expanded'
+
+  .large-6.columns
+    = image_tag @request.file.thumb.url, class: 'thumbnail'

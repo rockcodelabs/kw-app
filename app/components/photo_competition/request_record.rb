@@ -22,7 +22,7 @@ module PhotoCompetition
 
     MAX_PHOTOS_PER_CATEGORY = 5
 
-    has_paper_trail only: [:accepted]
+    has_paper_trail only: [:accepted, :category_record_id]
 
     mount_uploader :file, ::PhotoCompetition::FileUploader
     belongs_to :edition, class_name: '::PhotoCompetition::EditionRecord', foreign_key: :edition_record_id
@@ -35,7 +35,12 @@ module PhotoCompetition
     validates :title, presence: true, if: :title_needed?
     validates :area, presence: true, if: :area_needed?
     validates :description, presence: true, if: :description_needed?
-    validate :category_photo_limit_not_exceeded, on: :create
+    validate :category_photo_limit_not_exceeded, if: -> { new_record? || category_record_id_changed? }
+    validate :category_belongs_to_edition, if: :category_record_id_changed?
+
+    def editable_by?(editor)
+      editor.present? && user_id == editor.id && !accepted? && !edition.closed
+    end
 
     def description_needed?
       category && category.mandatory_fields.include?('description')
@@ -54,10 +59,17 @@ module PhotoCompetition
     def category_photo_limit_not_exceeded
       return unless user_id && edition_record_id && category_record_id
 
-      submitted = self.class.where(user_id: user_id, edition_record_id: edition_record_id, category_record_id: category_record_id).count
+      submitted = self.class.where(user_id: user_id, edition_record_id: edition_record_id, category_record_id: category_record_id).where.not(id: id).count
       return if submitted < MAX_PHOTOS_PER_CATEGORY
 
       errors.add(:base, "Możesz zgłosić maksymalnie #{MAX_PHOTOS_PER_CATEGORY} zdjęć w jednej kategorii")
+    end
+
+    def category_belongs_to_edition
+      return unless category && edition_record_id
+      return if category.edition_record_id == edition_record_id
+
+      errors.add(:category, 'nie należy do tej edycji konkursu')
     end
   end
 end

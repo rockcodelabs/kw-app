@@ -78,4 +78,66 @@ RSpec.describe PhotoCompetition::RequestRecord do
       expect(stored.errors[:base]).to be_empty
     end
   end
+
+  describe 'changing the category' do
+    let!(:photo) { build_request.tap { |record| record.save!(validate: false) } }
+
+    it 'is allowed within the same edition' do
+      photo.category = other_category
+      photo.valid?
+
+      expect(photo.errors[:category]).to be_empty
+      expect(photo.errors[:base]).to be_empty
+    end
+
+    it 'is rejected for a category of another edition' do
+      foreign = create(:photo_competition_category)
+      photo.category = foreign
+
+      expect(photo).not_to be_valid
+      expect(photo.errors[:category]).to be_present
+    end
+
+    it 'is rejected when the target category already holds 5 of the user photos' do
+      store_without_validation(5, in_category: other_category)
+      photo.category = other_category
+
+      expect(photo).not_to be_valid
+      expect(photo.errors[:base]).to include('Możesz zgłosić maksymalnie 5 zdjęć w jednej kategorii')
+    end
+
+    it 'is allowed when the target category holds 4 of the user photos' do
+      store_without_validation(4, in_category: other_category)
+      photo.category = other_category
+      photo.valid?
+
+      expect(photo.errors[:category]).to be_empty
+      expect(photo.errors[:base]).to be_empty
+    end
+  end
+
+  describe '#editable_by?' do
+    let(:photo) { build_request.tap { |record| record.save!(validate: false) } }
+
+    it 'is true for the owner of a not accepted photo in an open edition' do
+      expect(photo.editable_by?(user)).to be(true)
+    end
+
+    it 'is false for another user or no user' do
+      expect(photo.editable_by?(create(:user))).to be(false)
+      expect(photo.editable_by?(nil)).to be(false)
+    end
+
+    it 'is false once the photo is accepted' do
+      photo.update_column(:accepted, true)
+
+      expect(photo.editable_by?(user)).to be(false)
+    end
+
+    it 'is false when the edition is closed' do
+      edition.update!(closed: true)
+
+      expect(photo.reload.editable_by?(user)).to be(false)
+    end
+  end
 end

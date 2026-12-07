@@ -1,0 +1,37 @@
+.row
+  .large-12.columns
+    p = link_to '← Wszystkie paczki', admin_payouts_path
+    h3 = "Paczka #{@batch_number}"
+    p = "#{@payments.size} płatności, razem #{zloty(@gross)} (brutto, przed prowizją Przelewy24)"
+
+    table.stack
+      thead
+        tr
+          th width='4%' Lp.
+          th Data wpłaty
+          th ID Przelewy24
+          th Kwota
+          th Za co
+          th Status w systemie
+      tbody
+        - @payments.each_with_index do |payment, i|
+          tr
+            td = i + 1
+            td = paid_at_label(payment.p24_paid_at)
+            td = payment.p24_transaction_id
+            td
+              = zloty(payment.p24_amount)
+              - if payment.amount && payment.p24_amount && payment.amount * 100 != payment.p24_amount
+                .label.alert = "w systemie: #{payment.amount} zł"
+            td
+              strong = payable_label(payment)
+              - if payable_description(payment)
+                br
+                = payable_description(payment)
+            td
+              - if payment.refunded_at
+                .label.warning zwrócona
+              - elsif payment.paid?
+                .label.success = payment.state
+              - else
+                .label.warning = payment.state

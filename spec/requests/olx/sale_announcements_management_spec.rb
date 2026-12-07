@@ -55,11 +55,18 @@ RSpec.describe 'Giełda Klubowa management', type: :request do
       expect(announcement.reload).to be_archived
     end
 
-    it 'lets an admin delete any announcement' do
+    it 'does not let an admin delete, edit or renew somebody else\'s announcement either' do
       announcement
       sign_in create(:user, :admin)
 
-      expect { delete olx_sale_announcement_path(announcement) }.to change(Olx::SaleAnnouncementRecord, :count).by(-1)
+      expect { delete olx_sale_announcement_path(announcement) }.not_to change(Olx::SaleAnnouncementRecord, :count)
+
+      patch olx_sale_announcement_path(announcement), params: { sale_announcement: { name: 'Admin was here' } }
+      expect(announcement.reload.name).to eq('Czekan')
+
+      announcement.update_columns(expires_at: 2.days.ago)
+      patch renew_olx_sale_announcement_path(announcement)
+      expect(announcement.reload.status).to eq(:expired)
     end
   end
 
@@ -195,7 +202,7 @@ RSpec.describe 'Giełda Klubowa management', type: :request do
       expect(announcement.reload).to have_attributes(archived: false, status: :current)
     end
 
-    it 'lets an admin renew, but not another user or a guest' do
+    it 'lets only the owner renew: not another user, an admin or a guest' do
       expired
 
       patch renew_olx_sale_announcement_path(expired)
@@ -207,7 +214,33 @@ RSpec.describe 'Giełda Klubowa management', type: :request do
 
       sign_in create(:user, :admin)
       patch renew_olx_sale_announcement_path(expired)
+      expect(expired.reload.status).to eq(:expired)
+
+      sign_in owner
+      patch renew_olx_sale_announcement_path(expired)
       expect(expired.reload.status).to eq(:current)
+    end
+
+    it 'shows "Aktywuj ponownie", "Usuń ogłoszenie" and "Edytuj" only to the owner' do
+      owner_controls = lambda do
+        get olx_sale_announcement_path(expired)
+        {
+          'Aktywuj ponownie' => response.body.include?(renew_olx_sale_announcement_path(expired)),
+          'Usuń ogłoszenie' => response.body.include?('Usuń ogłoszenie'),
+          'Edytuj' => response.body.include?(edit_olx_sale_announcement_path(expired))
+        }.select { |_, shown| shown }.keys
+      end
+
+      expect(owner_controls.call).to be_empty # guest
+
+      sign_in other
+      expect(owner_controls.call).to be_empty
+
+      sign_in create(:user, :admin)
+      expect(owner_controls.call).to be_empty
+
+      sign_in owner
+      expect(owner_controls.call).to eq(['Aktywuj ponownie', 'Usuń ogłoszenie', 'Edytuj'])
     end
 
     it 'does not extend the validity when the owner only edits the announcement' do

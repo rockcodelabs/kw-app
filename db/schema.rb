@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_06_190000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_07_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -865,6 +865,11 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_06_190000) do
     t.boolean "deleted", default: false, null: false
     t.datetime "refunded_at"
     t.integer "amount"
+    t.string "payout_batch_number"
+    t.string "p24_transaction_id"
+    t.integer "p24_amount"
+    t.datetime "p24_paid_at"
+    t.index ["payout_batch_number"], name: "index_payments_on_payout_batch_number"
   end
 
   create_table "photo_competitions", id: :serial, force: :cascade do |t|

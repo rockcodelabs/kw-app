@@ -16,6 +16,12 @@
 #  dotpay_id    :string
 #  payable_id   :integer
 #
+# Przelewy24 payout columns, filled by Payments::Operation::ImportPayouts from the panel export:
+#  payout_batch_number :string (indexed, "Nr paczki")
+#  p24_transaction_id  :string
+#  p24_amount          :integer (grosze)
+#  p24_paid_at         :datetime
+#
 module Db
   class Payment < ActiveRecord::Base
     include Workflow
@@ -30,6 +36,8 @@ module Db
       end
       state :prepaid
     end
+
+    scope :in_payout_batch, -> { where.not(payout_batch_number: nil) }
 
     def paid?
       prepaid? || cash?

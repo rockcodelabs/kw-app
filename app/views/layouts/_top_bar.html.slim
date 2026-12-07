@@ -46,6 +46,8 @@
                   li= link_to 'Ustawienia', settings_path
                 - if can? :manage, Training::Activities::ContractRecord
                   li= link_to 'Kontrakty', kontrakty_path
+                - if current_user.admin?
+                  li= link_to 'Wypłaty P24', admin_payouts_path
               - if current_user.roles.include?('office')
                 li
                   = link_to 'Rozliczenia', admin_contracts_path

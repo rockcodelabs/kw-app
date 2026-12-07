@@ -1,0 +1,81 @@
+.row
+  .large-12.columns
+    h3 Wypłaty Przelewy24
+
+    - if @import_error
+      .callout.alert = @import_error
+
+    - if @import_result
+      .callout.success
+        p
+          strong = "Zaimportowano #{@import_result.matched} płatności z #{@import_result.batches.size} paczek."
+        ul
+          - if @import_result.pending.positive?
+            li = "#{@import_result.pending} transakcji bez numeru paczki (jeszcze niewypłacone, bez zmian)."
+          - if @import_result.skipped.positive?
+            li = "#{@import_result.skipped} wierszy pominięto (inny wynik niż „wykonana” albo brak ID sesji)."
+          - if @import_result.unmatched.any?
+            li = "#{@import_result.unmatched.size} transakcji nie znaleziono w systemie (lista poniżej)."
+          - if @import_result.amount_mismatches.any?
+            li = "#{@import_result.amount_mismatches.size} płatności ma inną kwotę niż w systemie (lista poniżej)."
+
+      - if @import_result.unmatched.any?
+        h5 Transakcje, których nie ma w systemie
+        table.stack
+          thead
+            tr
+              th ID transakcji
+              th ID sesji
+              th Kwota
+              th Paczka
+          tbody
+            - @import_result.unmatched.each do |row|
+              tr
+                td = row[:transaction_id]
+                td = row[:session_id]
+                td = zloty(row[:amount])
+                td = row[:batch]
+
+      - if @import_result.amount_mismatches.any?
+        h5 Różnice w kwotach
+        table.stack
+          thead
+            tr
+              th ID transakcji
+              th W systemie
+              th W Przelewy24
+          tbody
+            - @import_result.amount_mismatches.each do |row|
+              tr
+                td = row[:transaction_id]
+                td = zloty(row[:expected])
+                td = zloty(row[:actual])
+
+    .callout
+      p
+        | Wgraj plik „Lista transakcji” (CSV) z panelu Przelewy24. Ten sam plik można wgrać wiele razy.
+        |  Każda płatność dostanie numer paczki (wypłaty), w której Przelewy24 przelało pieniądze na konto.
+      = form_tag admin_payouts_path, multipart: true do
+        = file_field_tag :file, accept: '.csv,.txt,text/csv,text/plain'
+        = submit_tag 'Importuj', class: 'button'
+
+    - if @batches.empty?
+      p Brak zaimportowanych paczek.
+    - else
+      table.stack
+        thead
+          tr
+            th Paczka
+            th Płatności
+            th Kwota brutto
+            th Pierwsza wpłata
+            th Ostatnia wpłata
+        tbody
+          - @batches.each do |batch_number, count, gross, first_paid_at, last_paid_at|
+            tr
+              td = link_to batch_number, admin_payout_path(batch_number)
+              td = count
+              td = zloty(gross)
+              td = paid_at_label(first_paid_at)
+              td = paid_at_label(last_paid_at)
+      p.help-text Kwota brutto to suma wpłat klientów. Przelew na konto jest pomniejszony o prowizję Przelewy24 (faktura co miesiąc) i zwroty.

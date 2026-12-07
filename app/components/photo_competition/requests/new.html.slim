@@ -47,5 +47,10 @@
 
   .large-6.columns
     h4 Twoje zgłoszone zdjęcia
-    - current_user.photo_requests.where(edition_record_id: @edition.id).each do |request|
+    - current_user.photo_requests.where(edition_record_id: @edition.id).includes(:category, :edition).each do |request|
       = image_tag request.file.thumb.url, class: 'thumbnail'
+      p
+        b= request.category.name
+        - if request.editable_by?(current_user)
+          br
+          = link_to 'Zmień kategorię', edit_edition_request_path(edition_id: @edition.code, id: request.id)

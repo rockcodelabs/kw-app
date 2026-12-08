@@ -62,8 +62,11 @@ module Library
       redirect_to root_path, alert: 'Musisz być aktywnym członkiem klubu'
     end
 
+    # Browsing the list starts with the guides; a search text or an explicit type (`all` too) is taken as it is.
     def search_params
-      params.permit(:q, :type, :country, :shelf, :tag, :reading_room, :available, :sort).to_h
+      permitted = params.permit(:q, :type, :country, :shelf, :tag, :reading_room, :available, :sort).to_h
+      permitted['type'] = 'guide' unless permitted.key?('type') || permitted['q'].present?
+      permitted
     end
 
     def load_form_options

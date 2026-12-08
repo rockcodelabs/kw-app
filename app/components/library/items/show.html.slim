@@ -1,87 +1,57 @@
+/ Left: everything the catalog knows about the book as one table (empty facts are hidden). Right: the photos.
+- shelf = @item.guide? ? @item.shelf : nil
 .row
   .large-6.columns
-    .row
-      .large-12.columns
-        h3 = @item.title
-        - if @item.original_title.present?
-          p = @item.original_title
+    h3.library-show-title = @item.title
+    - if @item.original_title.present?
+      p.library-show-original = @item.original_title
 
-    .row
-      .large-12.columns
-        = @item.item_id
+    p.library-show-badges
+      = render 'library/items/badges', item: @item, text: true
 
-    .row
-      .large-12.columns
-        = I18n.t @item.doc_type
-
-    .row
-      .large-12.columns
-        b Czytelnia: 
-        = I18n.t @item.reading_room 
-    - if @item.publisher.present?
-      .row
-        .large-12.columns
-          b Wydawnictwo:
-          = " #{@item.publisher}"
-
-    - if @item.edition_info.present?
-      .row
-        .large-12.columns
-          b Wydanie:
-          = " #{@item.edition_info}"
-
-    - if @item.disciplines.any?
-      .row
-        .large-12.columns
-          b Rodzaj przewodnika:
-          = " #{@item.disciplines.join(', ')}"
-
-    - if @item.countries.any?
-      .row
-        .large-12.columns
-          b Kraj: 
-          = render 'library/items/flags', countries: @item.countries, names: true
-
-    - if @item.guide? && @item.shelf
-      .row
-        .large-12.columns
-          b Półka:
-          = link_to " #{@item.shelf.shelf_number} · #{@item.shelf.name}", library_items_path(shelf: @item.shelf.id)
-
-    .row
-      .large-12.columns
-        b Dostępność:
-        - if @item.on_place?
-          span.label.success Dostępna w klubie
-        - else
-          span.label.warning Wypożyczona
-
-    - if @item.tags.any?
-      .row
-        .large-12.columns
-          b Tagi:
-          - @item.tags.each do |tag|
-            = link_to tag.name, library_items_path(tag: tag.id), class: 'label secondary library-tag'
-
-    .row
-      .large-12.columns
-        b Autorzy: 
+    table.library-facts
+      tbody
+        tr
+          th Numer
+          td = "##{@item.item_id}"
         - if @item.authors.any?
-          = render partial: 'library/authors/link', collection: @item.authors, spacer_template: 'shared/comma'
-
-    .row
-      .large-12.columns
-        b Rok wydania: 
+          tr
+            th Autorzy
+            td = render partial: 'library/authors/link', collection: @item.authors, spacer_template: 'shared/comma'
+        - if @item.publisher.present?
+          tr
+            th Wydawnictwo
+            td = @item.publisher
+        - if @item.edition_info.present?
+          tr
+            th Wydanie
+            td = @item.edition_info
         - if @item.publishment_at
-          = @item.publishment_at.strftime("%Y")
+          tr
+            th Rok wydania
+            td = @item.publishment_at.strftime('%Y')
+        - if @item.countries.any?
+          tr
+            th Kraj
+            td = render 'library/items/flags', countries: @item.countries, names: true
+        - if shelf
+          tr
+            th Półka
+            td = link_to "#{shelf.shelf_number} · #{shelf.name}", library_items_path(shelf: shelf.id, type: 'all')
+        - if @item.disciplines.any?
+          tr
+            th Rodzaj przewodnika
+            td = @item.disciplines.join(', ')
+        - if @item.tags.any?
+          tr
+            th Tagi
+            td
+              - @item.tags.each do |tag|
+                = link_to tag.name, library_items_path(tag: tag.id, type: 'all'), class: 'label secondary library-tag'
 
-    .row
-      .large-6.columns
-        - if @item.description.present?
-          .row
-            .large-12.columns
-              .callout
-                = sanitize @item.description
+    - if @item.description.present?
+      .callout
+        = sanitize @item.description
 
   .large-6.columns
     - gallery = @item.gallery_scans

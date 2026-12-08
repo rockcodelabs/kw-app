@@ -32,10 +32,10 @@ RSpec.describe 'Library member index', type: :request do
     it 'shows number, title, original title, flags, year and badges' do
       guide.authors << create(:library_author, name: 'Jan Kowalczyk')
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       card = card_for('Tatry Wysokie')
-      expect(card.text).to include('#4321', 'High Tatras', 'Jan Kowalczyk', '2019', 'Dostępna', 'Czytelnia')
+      expect(card.text).to include('#4321', 'High Tatras', 'Jan Kowalczyk', '2019', 'Dostępna', 'Tylko w czytelni')
       flags = card.css('span.flag-icon')
       expect(flags.map { |flag| flag['class'].split }).to match_array([include('flag-icon-pl'), include('flag-icon-sk')])
       expect(flags.map { |flag| flag['aria-label'] }).to match_array(%w[Polska Słowacja])
@@ -45,7 +45,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'marks a lent out book' do
       create(:library_item_reservation, item: guide, back_at: nil)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(card_for('Tatry Wysokie').text).to include('Wypożyczona')
     end
@@ -53,7 +53,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'shows the name of a legacy country without a flag' do
       guide.update_columns(countries: %w[Atlantyda])
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(card_for('Tatry Wysokie').text).to include('Atlantyda')
       expect(card_for('Tatry Wysokie').css('span.flag-icon')).to be_empty
@@ -62,7 +62,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'shows the total count' do
       create(:library_item)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(html.at_css('.library-count').text).to include('Znaleziono: 2')
     end
@@ -77,7 +77,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'paginates' do
       create_list(:library_item, 25)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(cards.size).to eq(24)
       expect(html.css('.pagination')).not_to be_empty
@@ -109,6 +109,51 @@ RSpec.describe 'Library member index', type: :request do
     end
   end
 
+  describe 'default type' do
+    let!(:guide) { create(:library_item, :guide, title: 'Przewodnik') }
+    let!(:book) { create(:library_item, :book, title: 'Książka') }
+
+    it 'shows the guides when no type is given' do
+      get library_items_path
+
+      expect(titles).to eq(['Przewodnik'])
+      expect(html.css('.library-type-chips a').reject { |link| link['class'].include?('hollow') }.map(&:text)).to eq(['Przewodniki'])
+    end
+
+    it 'shows every type for type=all and marks Wszystkie' do
+      get library_items_path, params: { type: 'all' }
+
+      expect(titles).to match_array(%w[Przewodnik Książka])
+      expect(html.css('.library-type-chips a').reject { |link| link['class'].include?('hollow') }.map(&:text)).to eq(['Wszystkie'])
+    end
+
+    it 'searches every type when there is a search text and no type' do
+      get library_items_path, params: { q: 'Książka' }
+
+      expect(titles).to eq(['Książka'])
+    end
+
+    it 'keeps type=all in the remove-filter links' do
+      get library_items_path, params: { type: 'all', available: '1' }
+
+      expect(html.at_css('.library-active-filters a.label')['href']).to eq(library_items_path(type: 'all'))
+    end
+  end
+
+  describe 'icons' do
+    it 'shows the type, availability and reading room as coloured icons with a name for screen readers' do
+      item = create(:library_item, :guide, title: 'Ikony', reading_room: true)
+      create(:library_item_reservation, item: item, back_at: nil)
+
+      get library_items_path
+
+      badges = card_for('Ikony').css('.library-badge')
+      expect(badges.map { |badge| badge['title'] }).to eq(['Przewodnik', 'Wypożyczona', 'Tylko w czytelni'])
+      expect(badges.map { |badge| badge['class'].split.last }).to eq(%w[library-badge--blue library-badge--red library-badge--orange])
+      expect(badges.map { |badge| badge.at_css('i')['class'] }).to eq(%w[fi-compass fi-x fi-book-bookmark])
+    end
+  end
+
   describe 'type chips' do
     let!(:guide) { create(:library_item, :guide, title: 'Przewodnik') }
     let!(:book) { create(:library_item, :book, title: 'Książka') }
@@ -136,7 +181,7 @@ RSpec.describe 'Library member index', type: :request do
     let!(:none) { create(:library_item, title: 'Bez kraju', countries: []) }
 
     it 'lists only the countries in use with a flag and the number of books' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       options = html.css('select#country option')
       expect(options.map(&:text)).to eq(['Wszystkie kraje', "#{Library::CountryFlag.emoji('Polska')} Polska (2)",
@@ -144,17 +189,17 @@ RSpec.describe 'Library member index', type: :request do
     end
 
     it 'shows only the books of the chosen country and shows a removable chip' do
-      get library_items_path, params: { country: 'Słowacja' }
+      get library_items_path, params: { type: 'all', country: 'Słowacja' }
 
       expect(titles).to eq(['Słowacka książka'])
       expect(html.at_css('select#country option[selected]').text).to include('Słowacja')
       chip = html.at_css('.library-active-filters a.label')
       expect(chip.text).to include('Kraj: Słowacja')
-      expect(chip['href']).to eq(library_items_path)
+      expect(chip['href']).to eq(library_items_path(type: 'all'))
     end
 
     it 'ignores a country that is not in the catalog' do
-      get library_items_path, params: { country: 'Atlantyda' }
+      get library_items_path, params: { type: 'all', country: 'Atlantyda' }
 
       expect(titles).to match_array(['Polska książka', 'Słowacka książka', 'Bez kraju'])
     end
@@ -168,39 +213,39 @@ RSpec.describe 'Library member index', type: :request do
 
     before { on_shelf.tags << tag }
 
-    it 'lists only shelves in use' do
+    it 'lists all the shelves, also the empty ones' do
       create(:library_region, name: 'Pusta', shelf_number: 9)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
-      expect(html.css('select#shelf option').map(&:text)).to eq(['Wszystkie półki', 'Półka 4 · Bałkany (1)'])
+      expect(html.css('select#shelf option').map(&:text)).to eq(['Wszystkie półki', 'Półka 4 · Bałkany (1)', 'Półka 9 · Pusta (0)'])
     end
 
     it 'filters by shelf, tag and reading room' do
-      get library_items_path, params: { shelf: shelf.id }
+      get library_items_path, params: { type: 'all', shelf: shelf.id }
       expect(titles).to eq(['Durmitor'])
 
-      get library_items_path, params: { tag: tag.id }
+      get library_items_path, params: { type: 'all', tag: tag.id }
       expect(titles).to eq(['Durmitor'])
       expect(html.at_css('.library-active-filters').text).to include('Tag: Trekking')
 
-      get library_items_path, params: { reading_room: '0' }
+      get library_items_path, params: { type: 'all', reading_room: '0' }
       expect(titles).to eq(['Gdzie indziej'])
     end
 
     it 'hides lent out books with available=1' do
       create(:library_item_reservation, item: off_shelf, back_at: nil)
 
-      get library_items_path, params: { available: '1' }
+      get library_items_path, params: { type: 'all', available: '1' }
 
       expect(titles).to eq(['Durmitor'])
     end
 
     it 'opens the filter panel only when a filter is active' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
       expect(html.at_css('details.library-filters').has_attribute?('open')).to be(false)
 
-      get library_items_path, params: { shelf: shelf.id }
+      get library_items_path, params: { type: 'all', shelf: shelf.id }
       expect(html.at_css('details.library-filters').has_attribute?('open')).to be(true)
     end
   end
@@ -210,13 +255,13 @@ RSpec.describe 'Library member index', type: :request do
     let!(:alfa) { create(:library_item, title: 'Alfa', publishment_at: Date.new(2020, 1, 1)) }
 
     it 'sorts by title' do
-      get library_items_path, params: { sort: 'title' }
+      get library_items_path, params: { type: 'all', sort: 'title' }
 
       expect(titles).to eq(%w[Alfa Beta])
     end
 
     it 'offers relevance only with a search text' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
       expect(html.css('select#sort option').map { |option| option['value'] }).to eq(%w[newest title year])
 
       get library_items_path, params: { q: 'Alfa' }
@@ -230,7 +275,7 @@ RSpec.describe 'Library member index', type: :request do
     let!(:bare) { create(:library_item, title: 'Bez zdjęć') }
 
     it 'shows the card version of the cover' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       image = card_for('Z okładką').at_css('img')
       expect(image['src']).to eq(cover.image.card.url)
@@ -238,7 +283,7 @@ RSpec.describe 'Library member index', type: :request do
     end
 
     it 'shows a placeholder for a book without photos' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(card_for('Bez zdjęć').css('img')).to be_empty
       expect(card_for('Bez zdjęć').at_css('.library-item-card__placeholder')).to be_present
@@ -247,7 +292,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'uses the first scan when the book has no cover' do
       other = create(:library_scan, item: bare, kind: :contents)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(card_for('Bez zdjęć').at_css('img')['src']).to eq(other.image.card.url)
     end
@@ -257,7 +302,7 @@ RSpec.describe 'Library member index', type: :request do
       queries = []
       counter = ->(*, payload) { queries << payload[:sql] if payload[:sql].include?('library_item_scans') }
 
-      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get library_items_path }
+      ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get library_items_path, params: { type: 'all' } }
 
       expect(queries.size).to eq(1)
     end
@@ -267,7 +312,7 @@ RSpec.describe 'Library member index', type: :request do
     let!(:item) { create(:library_item, title: 'Książka') }
 
     it 'hides add, edit and delete from an ordinary member' do
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(html.text).not_to include('Dodaj egzemplarz')
       expect(html.css('.library-item-card__actions')).to be_empty
@@ -276,7 +321,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'shows them to the librarian' do
       sign_in create(:user, :with_membership, :with_profile, :with_library_role)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(html.text).to include('Dodaj egzemplarz')
       expect(html.css('.library-item-card__actions a').size).to eq(2)
@@ -287,7 +332,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'needs a signed in member' do
       sign_out member
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(response).to redirect_to(new_user_session_path)
     end
@@ -295,7 +340,7 @@ RSpec.describe 'Library member index', type: :request do
     it 'sends a user without active membership to the root page without rendering the list' do
       sign_in create(:user)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       expect(response).to redirect_to(root_path)
     end

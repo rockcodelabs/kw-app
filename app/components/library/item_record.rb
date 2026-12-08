@@ -106,9 +106,9 @@ module Library
     # Items on the shelf with the given region id. Exposed to Ransack for the member filter.
     scope :with_region, ->(region_id) { where(region_id: region_id) }
 
-    # Shelves that at least one item is on, as [region, number of items] in shelf order (one query).
+    # All shelves (also the empty ones) as [region, number of items] in shelf order (one query).
     def self.region_options
-      Library::RegionRecord.ordered.joins(:items).group('library_regions.id')
+      Library::RegionRecord.ordered.left_joins(:items).group('library_regions.id')
                            .select('library_regions.*, COUNT(library_items.id) AS items_count')
                            .map { |region| [region, region.items_count] }
     end

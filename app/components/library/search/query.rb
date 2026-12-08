@@ -9,6 +9,8 @@ module Library
     #   Library::Search::Query.new(params.permit(...)).call  # => ActiveRecord::Relation
     class Query
       SORTS = %w[relevance newest title year].freeze
+      # `type=all` says "every type" on purpose (the member page shows guides when no type is given).
+      ALL_TYPES = 'all'
 
       attr_reader :text, :type, :country, :shelf, :tag, :reading_room, :available, :sort
 
@@ -17,6 +19,7 @@ module Library
         @scope = scope
         @text = params[:q].to_s.squish
         @type = ItemRecord.doc_types.key?(params[:type].to_s) ? params[:type].to_s : nil
+        @all_types = params[:type].to_s == ALL_TYPES
         @country = Catalog.countries.include?(params[:country].to_s) ? params[:country].to_s : nil
         @shelf = integer(params[:shelf])
         @tag = integer(params[:tag])
@@ -33,7 +36,7 @@ module Library
 
       # Filters in use, for the "clear" chips: [[label_key, value]].
       def active_filters
-        { type: type, country: country, shelf: shelf, tag: tag,
+        { type: type || (ALL_TYPES if @all_types), country: country, shelf: shelf, tag: tag,
           reading_room: reading_room.nil? ? nil : (reading_room ? '1' : '0'),
           available: available ? '1' : nil }.compact
       end

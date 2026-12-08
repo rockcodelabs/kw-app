@@ -27,6 +27,8 @@
     - %i[type sort].each do |key|
       - if current[key]
         = hidden_field_tag key, current[key], id: nil
+    - unless current[:type]
+      = hidden_field_tag :type, 'all', id: nil
     .input-group
       = search_field_tag :q, @query.text, placeholder: 'Tytuł, autor, numer, kraj...', class: 'input-group-field', 'aria-label': 'Szukaj w bibliotece', autocomplete: 'off', enterkeyhint: 'search'
       .input-group-button
@@ -58,7 +60,7 @@
       = submit_tag 'Zastosuj', name: nil, class: 'button secondary'
 
   .library-type-chips
-    = link_to 'Wszystkie', library_items_path(current.except(:type)), class: ['button', 'small', ('hollow' if @query.type)]
+    = link_to 'Wszystkie', library_items_path(current.merge(type: 'all')), class: ['button', 'small', ('hollow' if @query.type)]
     - type_names.each do |key, label|
       = link_to label, library_items_path(current.merge(type: key)), class: ['button', 'small', ('hollow' unless @query.type == key)]
 
@@ -71,6 +73,13 @@
 
   p.library-count
     = "Znaleziono: #{@items.total_count}"
+    span.library-legend
+      i.fi-check.library-badge--green aria-hidden='true'
+      |  w klubie
+      i.fi-x.library-badge--red aria-hidden='true'
+      |  wypożyczona
+      i.fi-book-bookmark.library-badge--orange aria-hidden='true'
+      |  tylko czytelnia
 
   - if @items.empty?
     .callout
@@ -100,14 +109,9 @@
                 p.library-item-card__authors
                   = render partial: 'library/authors/link', collection: item.authors, spacer_template: 'shared/comma'
               p.library-item-card__badges
+                = render 'library/items/badges', item: item
                 - if item.publishment_at
                   span.label.secondary = item.publishment_at.strftime('%Y')
-                - if item.on_place?
-                  span.label.success Dostępna
-                - else
-                  span.label.warning Wypożyczona
-                - if item.reading_room
-                  span.label Czytelnia
               - if can?(:update, Library::ItemRecord) || can?(:destroy, Library::ItemRecord)
                 p.library-item-card__actions
                   - if can? :update, Library::ItemRecord

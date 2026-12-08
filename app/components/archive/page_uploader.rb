@@ -75,7 +75,12 @@ module Archive
       end
     end
 
+    # A cloud file that is loaded again (to show or delete the page) knows no content type, so a stored page is
+    # judged by its key like `pdf?` does: only a PDF is not an image. Without this the thumbnail was never read and
+    # never deleted.
     def image?(new_file)
+      return !File.extname(new_file.path).casecmp?('.pdf') if new_file.is_a?(CarrierWave::Storage::Fog::File)
+
       new_file.content_type.to_s.start_with?('image/')
     end
 

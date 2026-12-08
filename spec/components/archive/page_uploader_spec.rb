@@ -152,6 +152,27 @@ RSpec.describe Archive::PageUploader do
     end
   end
 
+  describe 'a page loaded from cloud storage' do
+    let(:model) { Archive::PageRecord.new }
+
+    def cloud_uploader(key)
+      uploader = described_class.new(model, :file)
+      remote = CarrierWave::Storage::Fog::File.new(uploader, nil, key)
+      # A cloud file has no content type until it is fetched (seen on staging): the version rules must not need it.
+      allow(remote).to receive(:content_type).and_return(nil)
+      allow(uploader).to receive(:file).and_return(remote)
+      uploader
+    end
+
+    it 'has its thumbnail active, so it is read and, on removal, deleted with the page' do
+      expect(cloud_uploader('archive/pages/7/abc.jpg').version_active?(:thumb)).to be(true)
+    end
+
+    it 'has no thumbnail for a PDF' do
+      expect(cloud_uploader('archive/pages/7/abc.pdf').version_active?(:thumb)).to be(false)
+    end
+  end
+
   describe 'rejected files' do
     def cache_upload(contents, filename, content_type)
       Tempfile.create do |file|

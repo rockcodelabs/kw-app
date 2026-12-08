@@ -1,25 +1,38 @@
 - presenter = Archive::DocumentPresenter.new(@document)
 - content_for :title, "Historia - #{presenter.title_text} - Archiwum KW Kraków"
 - shown = ->(value) { value.presence || '(brak)' }
+= render 'archive/admin/shared/assets'
 
-p= link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'archive-back'
+.row.expanded
+  .large-8.columns
+    h3#history-header Historia: #{presenter.title_text}
+    p.archive-muted Od najnowszej zmiany. Pokazane są zmiany danych dokumentu, kosz i przywrócenie.
+  .large-4.columns
+    .text-right
+      = link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'button secondary hollow'
 
-header#history-header.archive-page-header
-  h1 Historia: #{presenter.title_text}
-  p.archive-muted Od najnowszej zmiany. Pokazane są zmiany danych dokumentu, kosz i przywrócenie.
-
-ol.archive-history
-  - @entries.each do |entry|
-    li.archive-card.archive-history__entry
-      p.archive-history__head
-        strong = entry.title
-        = ' '
-        span.archive-muted #{entry.who}, #{entry.at.in_time_zone.strftime('%d.%m.%Y %H:%M')}
-      - if entry.changes.any?
-        ul.archive-history__changes
-          - entry.changes.each do |change|
-            li
-              span.archive-history__label = "#{change.label}: "
-              span.archive-history__from = shown.call(change.from)
-              = ' → '
-              span.archive-history__to = shown.call(change.to)
+.row.expanded
+  .large-12.columns
+    table.archive-table.archive-history
+      thead
+        tr
+          th width='170px' Kiedy
+          th width='200px' Kto
+          th width='220px' Zdarzenie
+          th Zmiany
+      tbody
+        - @entries.each do |entry|
+          tr.archive-history__entry
+            td = entry.at.in_time_zone.strftime('%d.%m.%Y %H:%M')
+            td = entry.who
+            td
+              strong = entry.title
+            td
+              - if entry.changes.any?
+                ul.archive-history__changes.no-bullet
+                  - entry.changes.each do |change|
+                    li
+                      span.archive-history__label = "#{change.label}: "
+                      span.archive-history__from = shown.call(change.from)
+                      = ' → '
+                      span.archive-history__to = shown.call(change.to)

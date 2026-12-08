@@ -1,17 +1,22 @@
 - content_for :title, 'Dodaj dokument - Archiwum KW Kraków'
+= render 'archive/admin/shared/assets'
 
-p= link_to '← Archiwum', archive_documents_path, class: 'archive-back'
+.row.expanded
+  .large-6.large-offset-3.columns
+    h3 Dodaj dokument
+    p.archive-muted Wybierz zdjęcia lub pliki PDF dokumentu. Resztę uzupełnisz za chwilę.
 
-header.archive-page-header
-  h1 Dodaj dokument
-  p Zrób zdjęcie pierwszej strony. Resztę uzupełnisz za chwilę.
+    = form_with url: archive_documents_path, method: :post, multipart: true, class: 'callout archive-upload', data: { upload_form: true, dropzone: true } do
+      .archive-picker
+        label.button.large.expanded for="document_files"
+          span.archive-for-touch Zrób zdjęcie
+          span.archive-for-mouse Wybierz pliki
+        = file_field_tag 'files[]', id: 'document_files', multiple: true, accept: 'image/*,application/pdf', data: { autosubmit: true }
 
-= form_with url: archive_documents_path, method: :post, multipart: true, class: 'archive-card archive-upload', data: { upload_form: true } do
-  .archive-picker
-    label.archive-button.archive-button--primary.archive-button--big for="document_files" Zrób zdjęcie
-    = file_field_tag 'files[]', id: 'document_files', multiple: true, accept: 'image/*,application/pdf', data: { autosubmit: true }
+      p.archive-for-mouse.archive-hint Przeciągnij zdjęcia lub pliki PDF tutaj albo kliknij "Wybierz pliki". Zapis zaczyna się od razu po wyborze.
+      p.archive-for-touch.archive-hint Możesz zrobić zdjęcie aparatem albo wybrać zdjęcia i pliki PDF z telefonu. Zapis zaczyna się od razu po wyborze.
+      p.archive-status role="status" aria-live="polite" data-upload-status=true
 
-  p.archive-hint Możesz zrobić zdjęcie aparatem albo wybrać zdjęcia i pliki PDF z telefonu. Zapis zaczyna się od razu po wyborze.
-  p.archive-status role="status" aria-live="polite" data-upload-status=true
+      = submit_tag 'Zapisz', class: 'button secondary hollow'
 
-  = submit_tag 'Zapisz', class: 'archive-button'
+    p= link_to '← Archiwum', archive_documents_path

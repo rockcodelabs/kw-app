@@ -14,7 +14,6 @@ module Archive
       FILTERS = %i[q kind year contractor_id user_id unlinked].freeze
       FIELDS = %i[kind title author counterparty_name internal_number external_number document_date].freeze
 
-      layout 'archive'
       append_view_path 'app/components'
 
       before_action :authenticate_user!

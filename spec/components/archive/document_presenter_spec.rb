@@ -133,6 +133,30 @@ RSpec.describe Archive::DocumentPresenter do
     end
   end
 
+  describe '#photo_pages' do
+    let(:document) { create(:archive_document) }
+
+    it 'are the pages that are photos, in order, without the PDFs' do
+      first = create(:archive_page, document: document, position: 1)
+      pdf = create(:archive_page, document: document, position: 2)
+      pdf.update_columns(content_type: 'application/pdf')
+      third = create(:archive_page, document: document, position: 3)
+
+      expect(present(document.reload).photo_pages).to eq([first, third])
+    end
+
+    it 'are empty for a document without photos' do
+      expect(present(document).photo_pages).to eq([])
+    end
+
+    it 'number the pages like the page cards do, counting the PDFs too' do
+      create(:archive_page, document: document, position: 1).update_columns(content_type: 'application/pdf')
+      photo = create(:archive_page, document: document, position: 2)
+
+      expect(present(document.reload).page_number(photo)).to eq(2)
+    end
+  end
+
   describe '#ocr_state (can the text of the first pages be suggested from?)' do
     let(:document) { create(:archive_document) }
 

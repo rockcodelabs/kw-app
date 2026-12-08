@@ -1,34 +1,59 @@
 - presenter = Archive::DocumentPresenter.new(@document)
 - content_for :title, "#{presenter.title_text} - Archiwum KW Kraków"
 - editable = !@document.trashed?
+= render 'archive/admin/shared/assets'
 
-p= link_to '← Archiwum', archive_documents_path, class: 'archive-back'
-
-header#document-header.archive-page-header
-  h1 = presenter.title_text
-  p.archive-card__meta
-    span.archive-badge = presenter.kind_label
-    - if presenter.date_text
-      span.archive-card__date = presenter.date_text
-    - if presenter.counterparty_label
-      span = presenter.counterparty_label
-  p= link_to 'Historia zmian', archive_document_history_path(@document), class: 'archive-link'
+.row.expanded
+  .large-8.columns
+    h3#document-header = presenter.title_text
+    p.archive-card__meta
+      span.label.secondary.archive-badge = presenter.kind_label
+      - if presenter.date_text
+        span.archive-card__date = presenter.date_text
+      - if presenter.counterparty_label
+        span = presenter.counterparty_label
+  .large-4.columns
+    .text-right
+      = link_to '← Archiwum', archive_documents_path, class: 'button secondary hollow'
+      = link_to 'Historia zmian', archive_document_history_path(@document), class: 'button secondary'
 
 - unless editable
-  .archive-notice role="status"
-    strong Ten dokument jest w koszu.
-    |  Można go tylko przeglądać.
+  .row.expanded
+    .large-12.columns
+      .callout.warning role="status"
+        strong Ten dokument jest w koszu.
+        |  Można go tylko przeglądać.
 
-= render 'archive/admin/documents/pages', document: @document, editable: editable
+.row.expanded.archive-layout
+  .large-7.columns.archive-layout__viewer
+    = render 'archive/admin/documents/viewer', document: @document
 
-- if editable
-  = render 'archive/admin/documents/suggestion', document: @document
+  .large-5.columns.archive-layout__details
+    ul#archive-tabs.tabs role="tablist" data-tabs=true data-active-collapse=false data-document-id=@document.id
+      li.tabs-title.is-active role="presentation"
+        a#tab-dane-label role="tab" href="#tab-dane" aria-controls="tab-dane" aria-selected="true" Dane
+      li.tabs-title role="presentation"
+        a#tab-powiazania-label role="tab" href="#tab-powiazania" aria-controls="tab-powiazania" aria-selected="false" Powiązania
+      li.tabs-title role="presentation"
+        a#tab-strony-label role="tab" href="#tab-strony" aria-controls="tab-strony" aria-selected="false" Strony
+      li.tabs-title role="presentation"
+        a#tab-tekst-label role="tab" href="#tab-tekst" aria-controls="tab-tekst" aria-selected="false" Tekst
 
-= render 'archive/admin/documents/fields', document: @document, editable: editable
+    .tabs-content data-tabs-content="archive-tabs"
+      #tab-dane.tabs-panel.is-active role="tabpanel" aria-labelledby="tab-dane-label"
+        - if editable
+          = render 'archive/admin/documents/suggestion', document: @document
+        = render 'archive/admin/documents/fields', document: @document, editable: editable
 
-= render 'archive/admin/documents/counterparty', document: @document, editable: editable
+      #tab-powiazania.tabs-panel role="tabpanel" aria-labelledby="tab-powiazania-label"
+        = render 'archive/admin/documents/counterparty', document: @document, editable: editable
+        = render 'archive/admin/documents/contracts', document: @document, editable: editable
 
-= render 'archive/admin/documents/contracts', document: @document, editable: editable
+      #tab-strony.tabs-panel role="tabpanel" aria-labelledby="tab-strony-label"
+        = render 'archive/admin/documents/pages', document: @document, editable: editable
 
-- if can?(:destroy, @document)
-  = render 'archive/admin/documents/trash', document: @document
+      #tab-tekst.tabs-panel role="tabpanel" aria-labelledby="tab-tekst-label"
+        = render 'archive/admin/documents/text', document: @document
+
+    - if can?(:destroy, @document)
+      = render 'archive/admin/documents/trash', document: @document

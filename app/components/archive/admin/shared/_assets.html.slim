@@ -1,0 +1,4 @@
+/ The archive's own style and script, on top of the main layout (top bar, Foundation). The script is deferred so it
+/ runs after jQuery and Foundation, which the layout loads at the end of the page.
+= stylesheet_link_tag 'archive', media: 'all'
+= javascript_include_tag 'archive', defer: true

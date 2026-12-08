@@ -5,7 +5,6 @@ module Archive
     # Who changed what and when for one document (Archive::DocumentHistory). Whoever may read the document may read
     # its history; a document in the trash only for office_king and admin.
     class DocumentHistoriesController < ::Admin::BaseController
-      layout 'archive'
       append_view_path 'app/components'
 
       before_action :authenticate_user!

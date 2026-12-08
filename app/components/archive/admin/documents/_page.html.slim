@@ -1,7 +1,7 @@
 - file_path = archive_document_page_file_path(document, page)
 - pdf = !page.content_type.to_s.start_with?('image/')
 
-article.archive-page id="page-#{page.id}"
+article.archive-page.callout id="page-#{page.id}"
   .archive-page__preview
     - if pdf
       span.archive-card__placeholder PDF
@@ -14,14 +14,14 @@ article.archive-page id="page-#{page.id}"
     - if page.ocr_label
       p.archive-page__ocr class="archive-page__ocr--#{page.ocr_status}" = page.ocr_label
       - if editable && page.ocr_failed?
-        = button_to 'Odczytaj ponownie', archive_document_page_reading_path(document, page), method: :post, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Odczytaj ponownie stronę #{number}"
+        = button_to 'Odczytaj ponownie', archive_document_page_reading_path(document, page), method: :post, class: 'button small secondary hollow', form_class: 'archive-inline-form', 'aria-label': "Odczytaj ponownie stronę #{number}"
     - if pdf
       p= link_to 'Pobierz PDF', file_path, class: 'archive-link'
 
     - if editable
       .archive-page__actions
         - unless first
-          = button_to 'W górę', archive_document_page_position_path(document, page), method: :patch, params: { direction: 'up' }, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Przesuń stronę #{number} w górę"
+          = button_to 'W górę', archive_document_page_position_path(document, page), method: :patch, params: { direction: 'up' }, class: 'button small secondary hollow', form_class: 'archive-inline-form', 'aria-label': "Przesuń stronę #{number} w górę"
         - unless last
-          = button_to 'W dół', archive_document_page_position_path(document, page), method: :patch, params: { direction: 'down' }, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Przesuń stronę #{number} w dół"
-        = button_to 'Usuń', archive_document_page_path(document, page), method: :delete, class: 'archive-button archive-button--small archive-button--danger', form: { class: 'archive-inline-form', data: { confirm: "Usunąć stronę #{number}? Tej operacji nie można cofnąć." } }, 'aria-label': "Usuń stronę #{number}"
+          = button_to 'W dół', archive_document_page_position_path(document, page), method: :patch, params: { direction: 'down' }, class: 'button small secondary hollow', form_class: 'archive-inline-form', 'aria-label': "Przesuń stronę #{number} w dół"
+        = button_to 'Usuń', archive_document_page_path(document, page), method: :delete, class: 'button small alert hollow', form: { class: 'archive-inline-form', data: { confirm: "Usunąć stronę #{number}? Tej operacji nie można cofnąć." } }, 'aria-label': "Usuń stronę #{number}"

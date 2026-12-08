@@ -1,7 +1,7 @@
 - pages = document.pages.to_a
 
-section#document-pages.archive-card.archive-section
-  h2 Strony (#{pages.size})
+section#document-pages.archive-section
+  h5 Strony (#{pages.size})
 
   - if pages.empty?
     p.archive-muted Brak stron.
@@ -11,9 +11,12 @@ section#document-pages.archive-card.archive-section
         = render 'archive/admin/documents/page', document: document, page: page, number: index + 1, first: index.zero?, last: index == pages.size - 1, editable: editable
 
   - if editable
-    = form_with url: archive_document_pages_path(document), method: :post, multipart: true, class: 'archive-upload', data: { upload_form: true } do
+    = form_with url: archive_document_pages_path(document), method: :post, multipart: true, class: 'archive-upload', data: { upload_form: true, dropzone: true } do
       .archive-picker
-        label.archive-button.archive-button--primary.archive-button--big for="add_pages_files" Dodaj stronę
+        label.button.large for="add_pages_files"
+          span.archive-for-touch Dodaj stronę
+          span.archive-for-mouse Wybierz pliki
         = file_field_tag 'files[]', id: 'add_pages_files', multiple: true, accept: 'image/*,application/pdf', data: { autosubmit: true }
+      p.archive-for-mouse.archive-hint Przeciągnij zdjęcia lub pliki PDF tutaj albo kliknij "Wybierz pliki".
       p.archive-status role="status" aria-live="polite" data-upload-status=true
-      = submit_tag 'Dodaj wybrane strony', class: 'archive-button'
+      = submit_tag 'Dodaj wybrane strony', class: 'button secondary hollow'

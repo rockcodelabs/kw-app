@@ -57,6 +57,16 @@ module Archive
       pages.first
     end
 
+    # The pages that are photos, in order (a PDF is not shown in the viewer and has no text to read).
+    def photo_pages
+      pages.select { |page| page.content_type.to_s.start_with?('image/') }
+    end
+
+    # The number of a page in the whole document, as the page cards show it (a PDF counts too).
+    def page_number(page)
+      pages.index(page).to_i + 1
+    end
+
     # The first page that is a photo (a PDF has no thumbnail).
     def cover_page
       pages.find { |page| page.content_type.to_s.start_with?('image/') }

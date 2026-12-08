@@ -1,0 +1,14 @@
+/ The documents as a table, like the settlement contracts list; the trash list uses it too. locals: documents, trashed
+table.archive-table
+  thead
+    tr
+      th.text-center width='80px'
+      th.text-left width='110px' Data
+      th.text-left Tytuł
+      th.text-left Kontrahent lub członek
+      th.text-left Numery
+      th.text-left width='110px' Strony
+      - if trashed
+        th.text-left width='260px' Usunięte
+  tbody
+    = render partial: 'archive/admin/documents/document', collection: documents, as: :document, locals: { trashed: trashed }

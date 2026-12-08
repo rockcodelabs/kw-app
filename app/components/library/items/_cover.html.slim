@@ -1,8 +1,0 @@
-/ Small cover of a list row that opens the full image in a reveal (same Foundation pattern as the show page).
-- image = item.cover_image
-- if image
-  = image_tag image.small_url, alt: "Okładka: #{item.title}", class: 'library-cover', data: { toggle: "library-cover-#{item.id}" }
-  div id="library-cover-#{item.id}" class="large reveal" data-reveal=""
-    = image_tag image.full_url, alt: "Okładka: #{item.title}"
-    button.close-button aria-label="Zamknij" data-close="" type="button"
-      span aria-hidden="true" &times;

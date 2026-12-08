@@ -10,8 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_08_130000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_08_150000) do
   # These are extensions that must be enabled in order to support this database
+  enable_extension "pg_trgm"
   enable_extension "plpgsql"
   enable_extension "unaccent"
 
@@ -485,6 +486,15 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_08_130000) do
     t.text "description"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "library_countries", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "code", limit: 2, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "lower((name)::text)", name: "index_library_countries_on_lower_name", unique: true
+    t.index ["code"], name: "index_library_countries_on_code", unique: true
   end
 
   create_table "library_inventories", force: :cascade do |t|

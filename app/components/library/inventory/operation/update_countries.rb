@@ -13,7 +13,7 @@ module Library
         def call(item:, add: [], remove: [])
           to_add = self.class.normalize(add)
           to_remove = self.class.normalize(remove)
-          return Failure(:invalid_country) unless (to_add - Catalog::COUNTRIES).empty?
+          return Failure(:invalid_country) unless (to_add - Catalog.countries).empty?
 
           countries = ((item.countries - to_remove) + to_add).uniq
           item.update_columns(countries: countries, updated_at: Time.current) if countries != item.countries

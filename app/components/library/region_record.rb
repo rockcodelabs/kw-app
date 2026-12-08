@@ -40,8 +40,9 @@ module Library
 
     # Country names in catalog order. Includes unsaved changes made with #countries=.
     def countries
+      order = Catalog.countries
       region_countries.reject(&:marked_for_destruction?).map(&:country)
-                      .sort_by { |name| Catalog::COUNTRIES.index(name) || Catalog::COUNTRIES.size }
+                      .sort_by { |name| order.index(name) || order.size }
     end
 
     # Replaces the countries (blank values and duplicates are dropped). Saved with the region.
@@ -57,7 +58,7 @@ module Library
 
     def countries_in_catalog_and_free
       names = countries
-      unknown = names - Catalog::COUNTRIES
+      unknown = names - Catalog.countries
       errors.add(:countries, "zawiera nieznane kraje: #{unknown.join(', ')}") if unknown.any?
 
       Library::RegionCountryRecord.includes(:region).where(country: names).where.not(region_id: id).find_each do |taken|

@@ -2,7 +2,8 @@
 
 module Library
   module Label
-    # Maps the Polish country names of Library::Catalog::COUNTRIES to ISO 3166-1 alpha-2 codes.
+    # Maps the Polish country names of Library::Catalog::COUNTRIES (and the countries the librarian added, see
+    # Library::CountryRecord) to ISO 3166-1 alpha-2 codes.
     module Flags
       CODES = {
         'Polska' => 'pl',
@@ -61,12 +62,11 @@ module Library
       # @param name [String] Polish catalog country name
       # @return [String, nil] uppercase ISO 3166-1 alpha-2 code, e.g. "PL"
       def code(name)
-        CODES[name]&.upcase
+        (CODES[name] || CountryRecord.code_for(name))&.upcase
       end
 
-
       def supported?(name)
-        CODES.key?(name)
+        !code(name).nil?
       end
     end
   end

@@ -1,0 +1,18 @@
+/ Compact coloured icons of a book: its type, whether it is in the club (green tick / red cross) and whether it is
+/ for the reading room only (orange). text: true prints the words next to the icons (detail page); otherwise the
+/ words are only for screen readers and the tooltip.
+- text = local_assigns.fetch(:text, false)
+- types = { 'guide' => ['fi-compass', 'Przewodnik'], 'book' => ['fi-book', 'Książka'], 'magazine' => ['fi-page-multiple', 'Czasopismo'] }
+- type_icon, type_name = types[item.doc_type]
+- badges = []
+- badges << [type_icon, 'library-badge--blue', type_name] if type_icon
+- badges << (item.on_place? ? ['fi-check', 'library-badge--green', 'Dostępna w klubie'] : ['fi-x', 'library-badge--red', 'Wypożyczona'])
+- badges << ['fi-book-bookmark', 'library-badge--orange', 'Tylko w czytelni'] if item.reading_room
+span.library-badges
+  - badges.each do |icon, color, name|
+    span.library-badge class=color title=name
+      i class=icon aria-hidden='true'
+      - if text
+        =< name
+      - else
+        span.show-for-sr= name

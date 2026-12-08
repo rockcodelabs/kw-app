@@ -77,6 +77,23 @@ RSpec.describe 'Library item form (desktop)', type: :request do
                                       disciplines: %w[trekkingowy], region_id: shelf.id)
     end
 
+    it 'offers a blank year and clears the year when it is left blank' do
+      item.update!(publishment_at: Date.new(2026, 1, 1))
+
+      get edit_library_item_path(item.id)
+      expect(html.css("select[name='item[publishment_at(1i)]'] option").first['value']).to eq('')
+
+      patch library_item_path(item.id), params: { item: { 'publishment_at(1i)' => '', 'publishment_at(2i)' => '1', 'publishment_at(3i)' => '1' } }
+
+      expect(item.reload.publishment_at).to be_nil
+    end
+
+    it 'saves a chosen year' do
+      patch library_item_path(item.id), params: { item: { 'publishment_at(1i)' => '2005', 'publishment_at(2i)' => '1', 'publishment_at(3i)' => '1' } }
+
+      expect(item.reload.publishment_at.year).to eq(2005)
+    end
+
     it 'drops the shelf when the book is not a guide' do
       item.update_columns(region_id: shelf.id)
 

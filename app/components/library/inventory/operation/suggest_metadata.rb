@@ -54,7 +54,7 @@ module Library
         end
 
         def prepare_image(scan)
-          bytes = scan.image.file&.read
+          bytes = Library::FileBytes.read(scan.image)
           return Failure(:scan_unavailable) unless bytes.present? && bytes.bytesize <= MAX_IMAGE_BYTES
 
           Tempfile.create('library-scan', binmode: true) do |source|

@@ -18,5 +18,10 @@ module Library
         Argentyna Chile Ekwador Meksyk USA Kanada Jordania Antarktyda
       ]
     ].freeze
+
+    # The built-in countries followed by the ones the librarian added (Library::CountryRecord), by name.
+    def self.countries
+      COUNTRIES + (CountryRecord.names - COUNTRIES)
+    end
   end
 end

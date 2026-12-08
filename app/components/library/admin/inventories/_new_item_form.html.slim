@@ -1,3 +1,11 @@
+section.library-card aria-labelledby="new-cover-heading"
+  h2#new-cover-heading.library-card__title Z okładki
+  = form_with url: from_cover_admin_inventory_checks_path(inventory), method: :post, local: true, multipart: true, class: 'library-form', data: { scan_upload: true, turbo: false } do
+    .library-field
+      label for="new-cover-image" Zdjęcie okładki
+      = file_field_tag :image, id: 'new-cover-image', accept: 'image/*', capture: 'environment', required: true
+    = submit_tag 'Dodaj z okładki', class: 'library-button library-button--block'
+
 section.library-card aria-labelledby="new-item-heading"
   p.library-card__eyebrow= "Nowy numer: #{next_number}"
   h2#new-item-heading.library-card__title Dodaj nową książkę

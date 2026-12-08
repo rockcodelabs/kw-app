@@ -326,21 +326,20 @@ RSpec.describe Library::ItemRecord, type: :model do
   end
 
   describe '.region_options' do
-    it 'is empty when no item is on a shelf' do
-      create(:library_region)
+    it 'is empty when there are no shelves' do
       create(:library_item, :guide)
 
       expect(described_class.region_options).to eq([])
     end
 
-    it 'lists only the shelves in use with the number of items, in shelf order' do
+    it 'lists all the shelves, also the empty ones, with the number of items, in shelf order' do
       second = create(:library_region, shelf_number: 9)
       first = create(:library_region, shelf_number: 2)
-      create(:library_region, shelf_number: 5)
+      empty = create(:library_region, shelf_number: 5)
       create_list(:library_item, 2, :guide, shelf: second)
       create(:library_item, :guide, shelf: first)
 
-      expect(described_class.region_options).to eq([[first, 1], [second, 2]])
+      expect(described_class.region_options).to eq([[first, 1], [empty, 0], [second, 2]])
     end
   end
 

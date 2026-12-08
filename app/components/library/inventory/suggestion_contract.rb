@@ -34,7 +34,7 @@ module Library
       end
 
       rule(:countries) do
-        key.failure('contains unknown countries') unless (value - Catalog::COUNTRIES).empty?
+        key.failure('contains unknown countries') unless (value - Catalog.countries).empty?
       end
 
       rule(:tag_ids) do

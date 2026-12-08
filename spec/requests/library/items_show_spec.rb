@@ -8,6 +8,11 @@ RSpec.describe 'Library member show page', type: :request do
 
   before { sign_in member }
 
+  # The value cell of a row of the facts table, nil when the row is not there.
+  def fact(label, doc = html)
+    doc.css('table.library-facts tr').find { |row| row.at_css('th').text.strip == label }&.at_css('td')
+  end
+
   def legacy_image(name)
     double("legacy #{name}", path: "library/attachments/1/#{name}", url: "/legacy/#{name}", blank?: false,
                              thumb: double('thumb', blank?: false, url: "/legacy/thumb-#{name}"))
@@ -18,6 +23,53 @@ RSpec.describe 'Library member show page', type: :request do
                              file: double('file', path: "library/attachments/1/#{name}"))
   end
 
+  describe 'facts table' do
+    it 'shows the number, authors, year and the icons with their names' do
+      item = create(:library_item, :guide, item_id: 620, publishment_at: Date.new(2022, 1, 1), reading_room: true)
+      item.authors << create(:library_author, name: 'Piola Michel')
+
+      get ksiazka_path(item.slug)
+
+      expect(fact('Numer').text).to eq('#620')
+      expect(fact('Autorzy').text).to include('Piola Michel')
+      expect(fact('Rok wydania').text).to eq('2022')
+      names = html.css('.library-show-badges .library-badge').map { |badge| badge.text.strip }
+      expect(names).to eq(['Przewodnik', 'Dostępna w klubie', 'Tylko w czytelni'])
+    end
+  end
+
+  describe 'availability, tags and shelf' do
+    it 'shows availability' do
+      item = create(:library_item)
+      get ksiazka_path(item.slug)
+      expect(html.text).to include('Dostępna w klubie')
+
+      create(:library_item_reservation, item: item, back_at: nil)
+      get ksiazka_path(item.slug)
+      expect(Nokogiri::HTML(response.body).text).to include('Wypożyczona')
+    end
+
+    it 'links tags and the shelf to the filtered list' do
+      shelf = create(:library_region, name: 'Bałkany', shelf_number: 4)
+      item = create(:library_item, :guide, region_id: shelf.id)
+      tag = create(:library_tag, name: 'Trekking')
+      item.tags << tag
+
+      get ksiazka_path(item.slug)
+
+      expect(html.at_css('a.library-tag')['href']).to eq(library_items_path(tag: tag.id, type: 'all'))
+      expect(html.at_css("a[href='#{library_items_path(shelf: shelf.id, type: 'all')}']").text).to include('Bałkany')
+    end
+
+    it 'has no tags row for a book without tags' do
+      item = create(:library_item)
+
+      get ksiazka_path(item.slug)
+
+      expect(fact('Tagi')).to be_nil
+    end
+  end
+
   describe 'catalog fields' do
     it 'shows the original title, publisher, edition and guide types' do
       item = create(:library_item, :guide, original_title: 'High Tatras', publisher: 'Explo',
@@ -25,8 +77,10 @@ RSpec.describe 'Library member show page', type: :request do
 
       get ksiazka_path(item.slug)
 
-      expect(html.text).to include('High Tatras', 'Wydawnictwo: Explo', 'Wydanie: Kraków 2020',
-                                   'Rodzaj przewodnika: trekkingowy, skiturowy')
+      expect(html.at_css('.library-show-original').text).to eq('High Tatras')
+      expect(fact('Wydawnictwo').text).to eq('Explo')
+      expect(fact('Wydanie').text).to eq('Kraków 2020')
+      expect(fact('Rodzaj przewodnika').text).to eq('trekkingowy, skiturowy')
     end
 
     it 'hides the rows of empty fields' do
@@ -34,7 +88,7 @@ RSpec.describe 'Library member show page', type: :request do
 
       get ksiazka_path(item.slug)
 
-      expect(html.text).not_to include('Wydawnictwo:', 'Wydanie:', 'Rodzaj przewodnika:')
+      expect(%w[Wydawnictwo Wydanie Rodzaj\ przewodnika Rok\ wydania Autorzy Tagi Kraj Półka].map { |label| fact(label) }).to all(be_nil)
     end
   end
 
@@ -48,7 +102,7 @@ RSpec.describe 'Library member show page', type: :request do
       expect(countries.map { |country| country.text.strip }).to eq(%w[Polska Słowacja])
       expect(countries.map { |country| country.at_css('span.flag-icon')['class'].split })
         .to match_array([include('flag-icon-pl'), include('flag-icon-sk')])
-      expect(html.text).to include('Kraj:')
+      expect(fact('Kraj')).to be_present
     end
 
     it 'shows the name without a flag for a legacy country' do
@@ -68,7 +122,7 @@ RSpec.describe 'Library member show page', type: :request do
       get ksiazka_path(item.slug)
 
       expect(html.css('.library-country')).to be_empty
-      expect(html.text).not_to include('Kraj:')
+      expect(fact('Kraj')).to be_nil
     end
   end
 
@@ -79,8 +133,7 @@ RSpec.describe 'Library member show page', type: :request do
 
       get ksiazka_path(item.slug)
 
-      row = html.css('.large-12.columns').find { |column| column.at_css('b')&.text&.strip == 'Półka:' }
-      expect(row.text.squish).to eq('Półka: 4 · Bałkany')
+      expect(fact('Półka').text.squish).to eq('4 · Bałkany')
     end
 
     it 'has no shelf row for a guide without a shelf, or for a book' do
@@ -90,7 +143,7 @@ RSpec.describe 'Library member show page', type: :request do
       [guide, book].each do |item|
         get ksiazka_path(item.slug)
 
-        expect(html.text).not_to include('Półka:')
+        expect(fact('Półka')).to be_nil
       end
     end
   end

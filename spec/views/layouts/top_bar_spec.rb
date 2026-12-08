@@ -41,4 +41,30 @@ RSpec.describe 'layouts/_top_bar', type: :view do
 
     expect(rendered).not_to include(archive_root_path)
   end
+
+  it 'shows Biblioteka in the top bar to a member, outside the Funkcjonalności menu, and no inventory link' do
+    user = create(:user, :with_membership, roles: [])
+
+    html = Nokogiri::HTML(render_for(user))
+
+    top_level = html.css('.top-bar-left > ul > li > a').map { |link| link['href'] }
+    expect(top_level).to include(biblioteka_path)
+    expect(html.css('li > ul.menu.vertical a').map { |link| link['href'] }).not_to include(biblioteka_path)
+    expect(html.css('a').map { |link| link['href'] }).not_to include(admin_inventories_path)
+  end
+
+  it 'shows the inventory link to the library role' do
+    user = create(:user, :with_membership, roles: %w[library])
+
+    html = Nokogiri::HTML(render_for(user))
+
+    expect(html.css('.top-bar-left > ul > li > a').map { |link| [link['href'], link.text] })
+      .to include([admin_inventories_path, 'Inwentaryzacja'])
+  end
+
+  it 'does not show the inventory link to an admin without the library role' do
+    user = create(:user, :with_membership, roles: %w[admin office])
+
+    expect(render_for(user)).not_to include(admin_inventories_path)
+  end
 end

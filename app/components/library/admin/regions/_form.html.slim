@@ -26,7 +26,7 @@ section.library-card aria-labelledby="region-form-heading"
       small.library-muted Kraj może być na jednej półce. Kraje z innych półek są wyszarzone.
       = hidden_field_tag 'region[countries][]', '', id: nil
       .library-country-checks
-        - Library::Catalog::COUNTRIES.each do |country|
+        - Library::Catalog.countries.each do |country|
           - owner = country_owners[country]
           - flag = Library::CountryFlag.emoji(country)
           label.library-checkbox

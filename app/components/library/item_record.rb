@@ -34,6 +34,7 @@ module Library
   # `title` is the Polish title; `autors` holds place and year, not authors (see `edition_info`).
   class ItemRecord < ActiveRecord::Base
     extend FriendlyId
+    include PgSearch::Model
     self.table_name = 'library_items'
 
     enum doc_type: [:book, :magazine, :guide]
@@ -61,6 +62,17 @@ module Library
     # `shelf` because a region is a physical shelf and `region` was a free-text column of this table before.
     belongs_to :shelf, class_name: 'Library::RegionRecord', foreign_key: :region_id,
                        inverse_of: :items, optional: true
+
+    # Member search (see Library::Search::Query): words may be partial (prefix), accents are ignored and the
+    # titles tolerate typos. `simple` dictionary because PostgreSQL ships no Polish stemming. The arrays
+    # (countries, disciplines) are searched as text.
+    pg_search_scope :text_search,
+                    against: { title: 'A', original_title: 'A', publisher: 'B', countries: 'B',
+                               disciplines: 'B', description: 'C' },
+                    associated_against: { authors: :name, tags: :name, shelf: :name },
+                    using: { tsearch: { prefix: true, dictionary: 'simple' },
+                             trigram: { only: %i[title original_title] } },
+                    ignoring: :accents
 
     before_validation :remove_blank_catalog_values
 
@@ -94,9 +106,9 @@ module Library
     # Items on the shelf with the given region id. Exposed to Ransack for the member filter.
     scope :with_region, ->(region_id) { where(region_id: region_id) }
 
-    # Shelves that at least one item is on, as [region, number of items] in shelf order (one query).
+    # All shelves (also the empty ones) as [region, number of items] in shelf order (one query).
     def self.region_options
-      Library::RegionRecord.ordered.joins(:items).group('library_regions.id')
+      Library::RegionRecord.ordered.left_joins(:items).group('library_regions.id')
                            .select('library_regions.*, COUNT(library_items.id) AS items_count')
                            .map { |region| [region, region.items_count] }
     end
@@ -105,7 +117,7 @@ module Library
     # Names outside the catalog (legacy data) are ignored.
     def self.country_options
       used = country_counts
-      Catalog::COUNTRIES.select { |name| used.key?(name) }.map { |name| [name, used.fetch(name)] }
+      Catalog.countries.select { |name| used.key?(name) }.map { |name| [name, used.fetch(name)] }
     end
 
     # { 'Polska' => 12, ... }: books per country name, a book counted once per country.
@@ -128,10 +140,10 @@ module Library
     # (as long as the catalog is that big). Names outside the catalog (legacy data) are ignored.
     def self.frequent_countries(limit = 10)
       used = country_counts
-      by_use = Catalog::COUNTRIES.select { |name| used.key?(name) }
+      by_use = Catalog.countries.select { |name| used.key?(name) }
                                  .sort_by.with_index { |name, index| [-used.fetch(name), index] }
 
-      (by_use + DEFAULT_FREQUENT_COUNTRIES + Catalog::COUNTRIES).uniq.first(limit)
+      (by_use + DEFAULT_FREQUENT_COUNTRIES + Catalog.countries).uniq.first(limit)
     end
 
     def on_place?
@@ -186,7 +198,7 @@ module Library
     end
 
     def countries_in_catalog
-      invalid = countries - Catalog::COUNTRIES
+      invalid = countries - Catalog.countries
       errors.add(:countries, "zawiera nieznane kraje: #{invalid.join(', ')}") if invalid.any?
     end
 

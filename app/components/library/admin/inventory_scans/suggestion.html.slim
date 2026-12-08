@@ -2,7 +2,7 @@
 - content_for :title, "#{manual ? 'Dane książki' : 'Propozycja danych katalogowych'} - Inwentaryzacja"
 - doc_types = [['Książka', 'book'], ['Przewodnik', 'guide'], ['Czasopismo', 'magazine']]
 - fields = { title: 'Tytuł polski', original_title: 'Tytuł oryginalny', publisher: 'Wydawnictwo', edition_info: 'Informacja o wydaniu', doc_type: 'Rodzaj', region: 'Półka (tylko przewodniki)', year: 'Rok wydania', description: 'Opis' }
-- choice_fields = { disciplines: ['Dyscypliny', Library::Catalog::DISCIPLINES], countries: ['Kraje', Library::Catalog::COUNTRIES], tag_ids: ['Tagi', @tags.map { |tag| [tag.name, tag.id] }] }
+- choice_fields = { disciplines: ['Dyscypliny', Library::Catalog::DISCIPLINES], countries: ['Kraje', Library::Catalog.countries], tag_ids: ['Tagi', @tags.map { |tag| [tag.name, tag.id] }] }
 - suggested_region_id = @suggestion[:region].present? ? @regions.find { |region| region.name == @suggestion[:region] }&.id : nil
 
 

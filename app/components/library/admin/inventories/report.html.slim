@@ -27,10 +27,14 @@ header.library-page-header
     strong.library-stat__value= @report.fetch(:added).size
     span.library-stat__label Dodane w rundzie
 
-= render 'library/admin/inventories/report_group', title: 'Brakujące', items: @report.fetch(:missing)
+= render 'library/admin/inventories/report_group', title: 'Brakujące', items: @report.fetch(:missing), open: true
 = render 'library/admin/inventories/report_group', title: 'Wypożyczone', items: @report.fetch(:lent_out)
 = render 'library/admin/inventories/report_group', title: 'Duplikaty numerów', items: @report.fetch(:duplicates)
 = render 'library/admin/inventories/report_group', title: 'Dodane w tej rundzie', items: @report.fetch(:added)
+= render 'library/admin/inventories/report_group', title: 'Znalezione', items: @report.fetch(:found)
+
+.library-actions
+  = link_to 'Pobierz CSV', report_admin_inventory_path(@inventory, format: :csv), class: 'library-button library-button--secondary'
 
 - if @inventory.in_progress?
   details.library-details.library-details--danger

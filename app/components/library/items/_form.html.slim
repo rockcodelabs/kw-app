@@ -52,12 +52,12 @@
 
   .large-3.columns
     = f.label :publishment_at, 'Rok wydania'
-    = f.date_select :publishment_at, {discard_day: true, discard_month: true, start_year: 1900, end_year: Date.today.year}
+    = f.date_select :publishment_at, {discard_day: true, discard_month: true, include_blank: true, start_year: 1900, end_year: Date.today.year}
 
 .row
   .large-4.columns
     = f.label :countries, 'Kraje'
-    = f.select :countries, Library::Catalog::COUNTRIES, { include_blank: false }, { class: 'js-select-multiple', multiple: true }
+    = f.select :countries, Library::Catalog.countries, { include_blank: false }, { class: 'js-select-multiple', multiple: true }
 
   .large-4.columns
     = f.label :region_id, 'Półka (tylko przewodniki)'

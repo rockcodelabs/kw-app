@@ -34,7 +34,29 @@ module Library
         render_create_item_failure(result.failure)
       end
 
+      # A new book from a cover photo: the AI suggestion form to confirm, or the book screen when the AI could not help.
+      def from_cover
+        result = Library::Inventory::Operation::CreateFromCover.new.call(inventory: @inventory, image: params[:image])
+        return redirect_to admin_inventory_path(@inventory, new_item: 1), alert: result.failure.join(', '), status: :see_other if result.failure?
+
+        item = result.success[:item]
+        return render_cover_suggestion(item, result.success[:suggestion]) if result.success[:suggestion]
+
+        redirect_to lookup_admin_inventory_path(@inventory, number: item.item_id, selected_item_id: item.id),
+                    alert: 'Dodano książkę ze zdjęciem okładki. Nie udało się pobrać propozycji, uzupełnij dane ręcznie.',
+                    status: :see_other
+      end
+
       private
+
+      def render_cover_suggestion(item, suggestion)
+        @item = item
+        @suggestion = suggestion
+        @errors = []
+        @tags = Library::TagRecord.order(:name, :id)
+        @regions = Library::RegionRecord.ordered.to_a
+        render template: 'library/admin/inventory_scans/suggestion'
+      end
 
       def authorize_library_management!
         authorize! :manage, Library::ItemRecord

@@ -192,45 +192,107 @@ trix-toolbar
 .library-badge--orange
   color: #e08a00
 
+.library-toolbar
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  justify-content: space-between
+  margin-bottom: 0.5rem
+
+.library-type-chips
+  margin: 0
+
+.library-count
+  margin: 0
+
+.library-card-grid
+  margin-left: -0.4rem
+  margin-right: -0.4rem
+  > .column
+    padding-left: 0.4rem
+    padding-right: 0.4rem
+    padding-bottom: 0.8rem
+    margin-bottom: 0
+
 .library-item-card
+  display: flex
+  height: 100%
   border: 1px solid #ddd
   border-radius: 4px
   background: #fff
-  height: 100%
   overflow: hidden
+  transition: box-shadow 0.15s
+  &:hover
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15)
 
 .library-item-card__cover
+  flex: 0 0 5rem
   display: block
   background: #eee
   img
     display: block
     width: 100%
-    height: 12rem
+    height: 100%
+    min-height: 7.5rem
     object-fit: cover
 
 .library-item-card__placeholder
-  display: block
-  height: 12rem
-  line-height: 12rem
-  text-align: center
-  color: #999
+  display: flex
+  align-items: center
+  justify-content: center
+  height: 100%
+  min-height: 7.5rem
+  color: #c4c4c4
+  font-size: 2rem
 
 .library-item-card__body
-  padding: 0.5rem 0.75rem
+  flex: 1
+  min-width: 0
+  padding: 0.4rem 0.6rem
   p
-    margin-bottom: 0.25rem
+    margin-bottom: 0.15rem
 
 .library-item-card__title
-  margin-bottom: 0.25rem
+  margin: 0 0 0.15rem
+  font-size: 1rem
   line-height: 1.2
+  overflow: hidden
+  display: -webkit-box
+  -webkit-line-clamp: 2
+  -webkit-box-orient: vertical
 
 .library-item-card__number
-  color: #666
-  font-size: 0.875rem
+  color: #777
+  font-size: 0.8rem
+  line-height: 1.3
+
+.library-item-card__year
+  margin-left: 0.5rem
+  padding: 0 0.3rem
+  border-radius: 2px
+  background: #eee
 
 .library-item-card__original, .library-item-card__authors
-  font-size: 0.875rem
+  font-size: 0.8rem
   color: #666
+  line-height: 1.25
+  overflow: hidden
+  white-space: nowrap
+  text-overflow: ellipsis
+
+.library-item-card__badges
+  display: flex
+  align-items: center
+  margin-top: 0.15rem
+  .library-badge
+    font-size: 1rem
+    margin-right: 0.4rem
+
+.library-item-card__actions
+  margin-left: auto
+  font-size: 0.9rem
+  a
+    margin-left: 0.4rem
 
 .library-country
   display: inline-block

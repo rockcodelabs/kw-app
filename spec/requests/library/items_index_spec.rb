@@ -145,12 +145,41 @@ RSpec.describe 'Library member index', type: :request do
       item = create(:library_item, :guide, title: 'Ikony', reading_room: true)
       create(:library_item_reservation, item: item, back_at: nil)
 
-      get library_items_path
+      get library_items_path, params: { type: 'all' }
 
       badges = card_for('Ikony').css('.library-badge')
       expect(badges.map { |badge| badge['title'] }).to eq(['Przewodnik', 'Wypożyczona', 'Tylko w czytelni'])
       expect(badges.map { |badge| badge['class'].split.last }).to eq(%w[library-badge--blue library-badge--red library-badge--orange])
       expect(badges.map { |badge| badge.at_css('i')['class'] }).to eq(%w[fi-compass fi-x fi-book-bookmark])
+    end
+  end
+
+  describe 'compact cards' do
+    it 'leaves the type icon out when the list is already filtered to one type, and keeps the rest' do
+      create(:library_item, :guide, title: 'Przewodnik', reading_room: true)
+
+      get library_items_path
+
+      badges = card_for('Przewodnik').css('.library-badge').map { |badge| badge['title'] }
+      expect(badges).to eq(['Dostępna w klubie', 'Tylko w czytelni'])
+    end
+
+    it 'shows the year and the number on one line and wraps the whole page in one container' do
+      create(:library_item, :guide, title: 'Z rokiem', item_id: 12, publishment_at: Date.new(2010, 1, 1))
+
+      get library_items_path
+
+      line = card_for('Z rokiem').at_css('.library-item-card__number')
+      expect(line.text).to include('#12')
+      expect(line.at_css('.library-item-card__year').text).to eq('2010')
+      expect(html.css('.row > .column.library-index').size).to eq(1)
+    end
+
+    it 'puts the type buttons and the count in one toolbar' do
+      get library_items_path
+
+      expect(html.css('.library-toolbar .library-type-chips a').size).to eq(4)
+      expect(html.at_css('.library-toolbar .library-count').text).to include('Znaleziono:')
     end
   end
 

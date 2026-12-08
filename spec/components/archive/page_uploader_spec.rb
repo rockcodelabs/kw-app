@@ -120,7 +120,14 @@ RSpec.describe Archive::PageUploader do
     it 'converts an iPhone HEIC photo to JPEG' do
       skip 'ImageMagick has no HEIC support here' unless `convert -list format`.match?(/\bHEIC\b/)
 
-      page = store(make_image('IMG_0001.heic'), 'image/heic')
+      # A listed format is not always writable (no HEIC encoder installed): then the fixture cannot be made.
+      heic = begin
+        make_image('IMG_0001.heic')
+      rescue StandardError
+        skip 'ImageMagick cannot write HEIC here'
+      end
+
+      page = store(heic, 'image/heic')
 
       expect(page[:file]).to end_with('.jpg')
       expect(info(page.file).type).to eq('JPEG')

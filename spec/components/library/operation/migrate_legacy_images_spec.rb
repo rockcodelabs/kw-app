@@ -53,6 +53,14 @@ RSpec.describe Library::Operation::MigrateLegacyImages do
       expect(Library::ItemRecord.find(two_images.id).read_attribute_before_type_cast(:attachments)).to eq(%w[a.jpg b.PNG].to_json)
     end
 
+    it 'fails an item whose file is empty or missing in the storage, with a clear message' do
+      result = operation.call(apply: true, reader: ->(*) { nil })
+
+      expect(result.success).to include(failed: 3, copied: 0)
+      expect(row(result, two_images)[:error]).to include('empty or missing')
+      expect(Library::ScanRecord.count).to eq(1)
+    end
+
     it 'is idempotent: a second run copies nothing' do
       operation.call(apply: true, reader: reader)
 

@@ -19,9 +19,10 @@ module Library
       include Dry::Monads[:result]
 
       SCAN_EXTENSIONS = %w[jpg jpeg png webp].freeze
-      # Reads the bytes of one stored attachment (a remote storage download in production).
+      # Reads the bytes of one stored attachment (downloaded from the storage URL in production).
       DEFAULT_READER = lambda do |item, filename|
-        item.attachments.find { |uploader| File.basename(uploader.path.to_s) == filename }.read
+        uploader = item.attachments.find { |entry| File.basename(entry.path.to_s) == filename }
+        FileBytes.read(uploader) if uploader
       end
 
       # @param apply [Boolean] false (default) = dry run
@@ -75,7 +76,10 @@ module Library
 
       def create_scan(item, name, index, reader)
         Tempfile.create([File.basename(name, '.*'), File.extname(name)], binmode: true) do |temp|
-          temp.write(reader.call(item, name))
+          bytes = reader.call(item, name)
+          raise IOError, "file #{name} is empty or missing in the storage" if bytes.blank?
+
+          temp.write(bytes)
           temp.flush
           temp.rewind
           item.scans.create!(kind: :other, position: index, image: temp)

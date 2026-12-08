@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_07_130100) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_08_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
   enable_extension "unaccent"
@@ -877,6 +877,24 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_07_130100) do
     t.string "notifiable_type", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "p24_payouts", force: :cascade do |t|
+    t.string "number", null: false
+    t.string "account_id", null: false
+    t.string "category"
+    t.integer "amount", null: false
+    t.integer "gross", default: 0, null: false
+    t.integer "refunds", default: 0, null: false
+    t.integer "payments_count", default: 0, null: false
+    t.datetime "payout_at", null: false
+    t.datetime "executed_at"
+    t.boolean "reconciled", default: false, null: false
+    t.datetime "synced_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "payout_at"], name: "index_p24_payouts_on_account_id_and_payout_at"
+    t.index ["number"], name: "index_p24_payouts_on_number", unique: true
   end
 
   create_table "participants", id: :serial, force: :cascade do |t|

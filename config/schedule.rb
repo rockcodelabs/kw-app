@@ -26,6 +26,10 @@ every '30 8 * * *' do
   rake :destroy_outdated_profiles
 end
 
+every '45 5 * * *' do
+  rake :sync_p24_payouts
+end
+
 every '0 0 1 3 *' do
   rake :send_yearly_fee_reminder
 end

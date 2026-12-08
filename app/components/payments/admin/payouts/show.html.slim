@@ -1,37 +1,51 @@
 .row
   .large-12.columns
-    p = link_to '← Wszystkie paczki', admin_payouts_path
-    h3 = "Paczka #{@batch_number}"
-    p = "#{@payments.size} płatności, razem #{zloty(@gross)} (brutto, przed prowizją Przelewy24)"
+    p = link_to '← Wszystkie wypłaty', admin_payouts_path
+    h3 = "Wypłata #{@payout.number}"
+    p
+      = "#{category_label(@payout.category)}, wypłata z #{stamp(@payout.payout_at)}"
+      - if @payout.executed_at
+        = ", wykonana #{stamp(@payout.executed_at)}"
+    ul
+      li = "Na konto: #{zloty(@payout.amount)}"
+      li = "Suma płatności w okresie: #{zloty(@payout.gross)} (#{@payout.payments_count} płatności)"
+      - if @payout.payments_count.positive?
+        li = "Prowizja Przelewy24 i zwroty: #{zloty(@payout.commission + @payout.refunds)} (w tym zwroty: #{zloty(@payout.refunds)})"
 
-    table.stack
-      thead
-        tr
-          th width='4%' Lp.
-          th Data wpłaty
-          th ID Przelewy24
-          th Kwota
-          th Za co
-          th Status w systemie
-      tbody
-        - @payments.each_with_index do |payment, i|
+    - if @payout.reconciled
+      .callout.success Wypłata zgodna z sumą płatności. Poniżej płatności, które w niej były.
+      table.stack
+        thead
           tr
-            td = i + 1
-            td = paid_at_label(payment.p24_paid_at)
-            td = payment.p24_transaction_id
-            td
-              = zloty(payment.p24_amount)
-              - if payment.amount && payment.p24_amount && payment.amount * 100 != payment.p24_amount
-                .label.alert = "w systemie: #{payment.amount} zł"
-            td
-              strong = payable_label(payment)
-              - if payable_description(payment)
-                br
-                = payable_description(payment)
-            td
-              - if payment.refunded_at
-                .label.warning zwrócona
-              - elsif payment.paid?
-                .label.success = payment.state
-              - else
-                .label.warning = payment.state
+            th width='4%' Lp.
+            th Data wpłaty
+            th ID Przelewy24
+            th Kwota
+            th Za co
+            th Status w systemie
+        tbody
+          - @payments.each_with_index do |payment, i|
+            tr
+              td = i + 1
+              td = stamp(payment.p24_paid_at)
+              td = payment.p24_transaction_id
+              td
+                = zloty(payment.p24_amount)
+                - if payment.amount && payment.p24_amount && payment.amount * 100 != payment.p24_amount
+                  .label.alert = "w systemie: #{payment.amount} zł"
+              td
+                strong = payable_label(payment)
+                - if payable_description(payment)
+                  br
+                  = payable_description(payment)
+              td
+                - if payment.refunded_at
+                  .label.warning zwrócona
+                - elsif payment.paid?
+                  .label.success = payment.state
+                - else
+                  .label.warning = payment.state
+    - else
+      .callout.warning
+        | Suma płatności z okresu tej wypłaty nie zgadza się z kwotą przelewu po prowizji i zwrotach, więc płatności nie zostały z nią powiązane.
+        |  Tak bywa przy wypłatach ręcznych lub z okresu migracji w 2023 roku. Szczegóły są w panelu Przelewy24.

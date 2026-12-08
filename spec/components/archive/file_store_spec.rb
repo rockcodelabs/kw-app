@@ -62,7 +62,9 @@ RSpec.describe Archive::FileStore do
 
     before do
       allow(uploader).to receive(:file).and_return(remote_file)
-      allow(remote_file).to receive(:blank?).and_return(false)
+      # A CarrierWave Fog file answers blank? with true unless its size is known: seen on staging, where every read
+      # of a stored page was "not found" because the store trusted present?.
+      allow(remote_file).to receive(:blank?).and_return(true)
       allow(Fog::Storage).to receive(:new).with({ provider: 'openstack' }).and_return(connection)
       allow(directories).to receive(:new).with(key: 'kw-app-cloud-private-staging').and_return(double(files: files))
     end
@@ -74,6 +76,33 @@ RSpec.describe Archive::FileStore do
 
       expect(result.value!).to eq(data: 'REMOTE BYTES', content_type: 'image/jpeg', filename: 'abc.jpg')
       expect(directories).not_to respond_to(:get)
+    end
+
+    it 'reads the thumbnail by its own key' do
+      thumb = CarrierWave::Storage::Fog::File.new(uploader, nil, 'archive/pages/7/thumb_abc.jpg')
+      thumb_uploader = double('thumb uploader', file: thumb, fog_credentials: { provider: 'openstack' },
+                                                fog_directory: 'kw-app-cloud-private-staging')
+      allow(uploader).to receive(:versions).and_return(thumb: thumb_uploader)
+      allow(files).to receive(:get).with('archive/pages/7/thumb_abc.jpg').and_return(double(body: 'THUMB'))
+
+      expect(store.read(cloud_page, version: :thumb).value!).to include(data: 'THUMB', filename: 'thumb_abc.jpg')
+    end
+
+    it 'falls back to the original when the thumbnail object does not exist (a PDF has none)' do
+      thumb = CarrierWave::Storage::Fog::File.new(uploader, nil, 'archive/pages/7/thumb_abc.pdf')
+      allow(uploader).to receive(:versions).and_return(thumb: double('thumb uploader', file: thumb,
+                                                                                      fog_credentials: { provider: 'openstack' },
+                                                                                      fog_directory: 'kw-app-cloud-private-staging'))
+      allow(files).to receive(:get).with('archive/pages/7/thumb_abc.pdf').and_return(nil)
+      allow(files).to receive(:get).with('archive/pages/7/abc.jpg').and_return(double(body: 'ORIGINAL'))
+
+      expect(store.read(cloud_page, version: :thumb).value!).to include(data: 'ORIGINAL')
+    end
+
+    it 'fails with :not_found when the page has no stored file (no identifier)' do
+      allow(uploader).to receive(:file).and_return(nil)
+
+      expect(store.read(cloud_page)).to eq(Dry::Monads::Failure(:not_found))
     end
 
     it 'fails with :not_found when the object does not exist' do
@@ -111,7 +140,7 @@ RSpec.describe Archive::FileStore do
                                  fog_directory: 'kw-app-cloud-private-staging', versions: {})
       other_file = CarrierWave::Storage::Fog::File.new(other, nil, 'archive/pages/7/abc.jpg')
       allow(other).to receive(:file).and_return(other_file)
-      allow(other_file).to receive(:blank?).and_return(false)
+      allow(other_file).to receive(:blank?).and_return(true)
       allow(Fog::Storage).to receive(:new).with({ provider: 'openstack', region: 'other' }).and_return(connection)
 
       store.read(cloud_page)

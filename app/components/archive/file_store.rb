@@ -34,14 +34,11 @@ module Archive
     # version: nil for the original, :thumb for the thumbnail (images only; PDFs fall back to the original).
     # Success(data:, content_type:, filename:) or Failure(:not_found) / Failure(:storage_error)
     def read(page, version: nil)
-      uploader = stored_uploader(page.file, version)
-      return Failure(:not_found) if uploader.nil?
-
-      data = fetch(uploader)
-      return Failure(:not_found) if data.nil?
-
-      stored = uploader.file
-      Success(data: data, content_type: content_type_of(stored.path), filename: File.basename(stored.path))
+      candidates(page.file, version).each do |uploader|
+        data = fetch(uploader)
+        return success(uploader.file, data) unless data.nil?
+      end
+      Failure(:not_found)
     rescue *STORAGE_ERRORS
       self.class.reset_connections!
       Failure(:storage_error)
@@ -49,15 +46,20 @@ module Archive
 
     private
 
-    def stored_uploader(uploader, version)
-      candidates = [versioned(uploader, version), uploader].compact
-      candidates.find { |candidate| candidate.file.present? }
+    # The requested version first, then the original. Whether a file is there is decided by fetching it: a CarrierWave
+    # Fog file answers `present?` with false unless its size is known, which hid every stored page on staging.
+    def candidates(uploader, version)
+      [versioned(uploader, version), uploader].compact.select(&:file)
     end
 
     def versioned(uploader, version)
       return if version.blank?
 
       uploader.versions[version.to_sym]
+    end
+
+    def success(stored, data)
+      Success(data: data, content_type: content_type_of(stored.path), filename: File.basename(stored.path))
     end
 
     def fetch(uploader)

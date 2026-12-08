@@ -20,8 +20,8 @@
               = f.label :item_id_eq, 'Numer egzemplarza'
               = f.search_field :item_id_eq
             .large-3.columns
-              = f.label :title_or_description_or_autors_cont, 'Wyszukaj po tytule'
-              = f.search_field :title_or_description_cont
+              = f.label :title_or_original_title_or_publisher_or_description_cont, 'Tytuł, wydawnictwo, opis'
+              = f.search_field :title_or_original_title_or_publisher_or_description_cont
             .large-2.columns
               = f.label :authors_name_cont, 'Autor'
               = f.search_field :authors_name_cont
@@ -70,6 +70,9 @@
                   = render 'library/items/flags', countries: item.countries
                   |  
                 = link_to item.title, ksiazka_path(item.slug)
+                - if item.original_title.present?
+                  br
+                  small = item.original_title
               td
                 - if item.authors.any?
                   = render partial: 'library/authors/link', collection: item.authors, spacer_template: 'shared/comma'

@@ -9,8 +9,13 @@
 
 .row
   .large-12.columns
-    = f.label :title, "Tytuł"
+    = f.label :title, "Tytuł polski"
     = f.text_field :title
+
+.row
+  .large-12.columns
+    = f.label :original_title, "Tytuł oryginalny"
+    = f.text_field :original_title
 
 .row
   .large-4.columns
@@ -22,14 +27,19 @@
     = f.select :doc_type, Library::ItemRecord.doc_types.map { |key, value| [I18n.t(key), key] }
 
   .large-4.columns
-    = f.label :autors, "Wydawnictwo"
-    = f.text_field :autors
+    = f.label :publisher, "Wydawnictwo"
+    = f.text_field :publisher
 
 .row
-  .large-3.columns
-    = f.label :attachments, 'Załączniki'
+  .large-6.columns
+    = f.label :edition_info, 'Informacja o wydaniu'
+    = f.text_field :edition_info, placeholder: 'np. Katowice 2017'
+
+  .large-6.columns
+    = f.label :attachments, 'Załączniki (PDF i inne pliki)'
     = f.file_field :attachments, multiple: true
 
+.row
   .large-3.columns
     = f.label :authors_names, 'Autorzy'
     - names = Library::AuthorRecord.select(:id, :name).map{|u| { id: u.id, name: u.name } }
@@ -45,6 +55,19 @@
     = f.date_select :publishment_at, {discard_day: true, discard_month: true, start_year: 1900, end_year: Date.today.year}
 
 .row
+  .large-4.columns
+    = f.label :countries, 'Kraje'
+    = f.select :countries, Library::Catalog::COUNTRIES, { include_blank: false }, { class: 'js-select-multiple', multiple: true }
+
+  .large-4.columns
+    = f.label :region_id, 'Półka (tylko przewodniki)'
+    = f.select :region_id, @regions.map { |region| [region.label, region.id] }, { include_blank: 'Bez półki' }
+
+  .large-4.columns
+    = f.label :disciplines, 'Rodzaj przewodnika'
+    = f.select :disciplines, Library::Catalog::DISCIPLINES, { include_blank: false }, { class: 'js-select-multiple', multiple: true }
+
+.row
   .large-12.columns
     = f.label :description, 'Opis'
     = f.trix_editor :description, style: 'min-height: 150px'
@@ -57,3 +80,19 @@
       Library::TagRecord.all.map { |u| [u.name, u.id] },
       { },
       { class: 'js-select-multiple', multiple: true }
+
+- if item.persisted?
+  .row
+    .large-12.columns
+      label Zdjęcia
+      - if item.scans.any?
+        .row.small-up-3.medium-up-5
+          - item.scans.each do |scan|
+            .column.column-block
+              = image_tag scan.image.card.url, alt: scan.kind_label, class: 'thumbnail library-gallery-photo'
+              small= scan.kind_label
+      - if @inventory
+        = link_to "Dodaj lub zmień zdjęcia (#{item.scans.size}/#{Library::ScanRecord::MAX_PER_ITEM})", admin_inventory_item_scans_path(@inventory, item.id), class: 'button secondary'
+      - else
+        p
+          small Zdjęcia dodasz w otwartej inwentaryzacji.

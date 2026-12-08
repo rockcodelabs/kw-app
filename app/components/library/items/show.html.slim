@@ -3,6 +3,8 @@
     .row
       .large-12.columns
         h3 = @item.title
+        - if @item.original_title.present?
+          p = @item.original_title
 
     .row
       .large-12.columns
@@ -16,10 +18,23 @@
       .large-12.columns
         b Czytelnia: 
         = I18n.t @item.reading_room 
-    .row
-      .large-12.columns
-        b Wydanie: 
-        = @item.autors
+    - if @item.publisher.present?
+      .row
+        .large-12.columns
+          b Wydawnictwo:
+          = " #{@item.publisher}"
+
+    - if @item.edition_info.present?
+      .row
+        .large-12.columns
+          b Wydanie:
+          = " #{@item.edition_info}"
+
+    - if @item.disciplines.any?
+      .row
+        .large-12.columns
+          b Rodzaj przewodnika:
+          = " #{@item.disciplines.join(', ')}"
 
     - if @item.countries.any?
       .row

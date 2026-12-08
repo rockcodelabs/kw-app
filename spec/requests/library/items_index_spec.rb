@@ -15,6 +15,26 @@ RSpec.describe 'Library member index', type: :request do
     Nokogiri::HTML(response.body).css('tbody tr td:nth-child(4) a').map(&:text)
   end
 
+  describe 'original title and publisher' do
+    let!(:item) { create(:library_item, title: 'Tatry Wysokie', original_title: 'High Tatras', publisher: 'Explo') }
+
+    it 'shows the original title under the title' do
+      get library_items_path
+
+      expect(row_for('Tatry Wysokie').text).to include('High Tatras')
+    end
+
+    it 'finds a book by its original title and by its publisher' do
+      create(:library_item, title: 'Inna książka')
+
+      get library_items_path, params: { q: { title_or_original_title_or_publisher_or_description_cont: 'High' } }
+      expect(titles).to eq(['Tatry Wysokie'])
+
+      get library_items_path, params: { q: { title_or_original_title_or_publisher_or_description_cont: 'Explo' } }
+      expect(titles).to eq(['Tatry Wysokie'])
+    end
+  end
+
   describe 'country flags' do
     let!(:guide) { create(:library_item, title: 'Tatry Wysokie', countries: %w[Polska Słowacja]) }
     let!(:plain) { create(:library_item, title: 'Technika lodowa', countries: []) }

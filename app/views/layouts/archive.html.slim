@@ -1,0 +1,30 @@
+doctype html
+html lang="pl"
+  head
+    meta charset="utf-8"
+    meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"
+    meta name="theme-color" content="#173f35"
+    meta name="robots" content="noindex, nofollow"
+    title == content_for?(:title) ? yield(:title) : 'Archiwum - KW Kraków'
+    = csrf_meta_tags
+    = stylesheet_link_tag 'archive', media: 'all'
+    = javascript_include_tag 'archive', defer: true
+    / Plain server-rendered pages. The one small script only enhances forms (send a photo as soon as it is picked,
+    / ask before removing a page); every action also works without it. Ready to be wrapped in Turbo Frames later
+    / (docs/DOCUMENT_ARCHIVE_PLAN.md decision 14).
+
+  body data-archive-shell=true
+    a.archive-skip-link href="#main-content" Przejdź do treści
+    header.archive-shell__header
+      .archive-shell__bar
+        = link_to 'Archiwum KW Kraków', archive_root_path, class: 'archive-shell__brand'
+        nav.archive-shell__nav aria-label="Nawigacja archiwum"
+          = link_to 'Panel', root_path
+
+    main#main-content.archive-shell__main
+      - flash.each do |type, message|
+        - role = type.to_s == 'alert' ? 'alert' : 'status'
+        div class="archive-flash archive-flash--#{type}" role=role
+          = message
+
+      == yield

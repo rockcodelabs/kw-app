@@ -1,0 +1,19 @@
+- presenter = Archive::DocumentPresenter.new(@document)
+- content_for :title, "Podpowiedź - #{presenter.title_text} - Archiwum KW Kraków"
+
+p= link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'archive-back'
+
+header#suggestion-header.archive-page-header
+  h1 Podpowiedź dla: #{presenter.title_text}
+
+.archive-notice role="status"
+  strong Nic nie zostało jeszcze zapisane.
+  |  Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Odczytany tekst bywa niedokładny.
+
+= render 'archive/admin/documents/fields', document: @document, editable: true, title: 'Dane do sprawdzenia', cancel_path: archive_document_path(@document)
+
+- if @choices.values.any?(&:any?)
+  section#suggestion-counterparty.archive-card.archive-section
+    h2 Kontrahent lub członek
+    p.archive-muted Pasują do nazwy z dokumentu. Wybranie od razu zapisuje powiązanie i wraca do dokumentu, bez zapisu pól powyżej.
+    = render 'archive/admin/documents/party_choices', document: @document, choices: @choices

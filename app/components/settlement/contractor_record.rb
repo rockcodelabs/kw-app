@@ -27,6 +27,7 @@ module Settlement
     has_many :contracts, class_name: 'Settlement::ContractRecord', foreign_key: :contractor_id
     has_many :sponsorship_requests, class_name: 'Marketing::SponsorshipRequestRecord', foreign_key: :contractor_id
     has_many :comments, as: :commentable, class_name: 'Messaging::CommentRecord'
+    has_many :archive_documents, class_name: 'Archive::DocumentRecord', foreign_key: :contractor_id
 
     validates :name, presence: true
 

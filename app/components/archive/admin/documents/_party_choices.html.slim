@@ -1,0 +1,16 @@
+/ One row per suggested or found contractor / member, each with a button that links it to the document.
+ul.archive-choices
+  - choices[:contractors].each do |contractor|
+    li.archive-choice
+      span.archive-choice__text
+        span.archive-badge Kontrahent
+        = ' '
+        = contractor.name
+      = button_to 'Wybierz', archive_document_counterparty_path(document), method: :patch, params: { contractor_id: contractor.id }, class: 'archive-button archive-button--small archive-button--primary', form_class: 'archive-inline-form', 'aria-label': "Wybierz kontrahenta #{contractor.name}"
+  - choices[:members].each do |member|
+    li.archive-choice
+      span.archive-choice__text
+        span.archive-badge Członek
+        = ' '
+        = "#{member.first_name} #{member.last_name}"
+      = button_to 'Wybierz', archive_document_counterparty_path(document), method: :patch, params: { user_id: member.id }, class: 'archive-button archive-button--small archive-button--primary', form_class: 'archive-inline-form', 'aria-label': "Wybierz członka #{member.first_name} #{member.last_name}"

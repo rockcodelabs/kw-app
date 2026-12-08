@@ -739,6 +739,22 @@ Rails.application.routes.draw do
     resources :fees, path: 'skladki', only: [:index, :create, :destroy]
   end
 
+  # Document archive (docs/DOCUMENT_ARCHIVE_PLAN.md), more routes are added step by step
+  scope path: 'archiwum', module: 'archive/admin', as: 'archive' do
+    get '', to: 'documents#index', as: :root
+    resources :documents, path: 'dokumenty', only: %i[index new create show update destroy], path_names: { new: 'nowy' } do
+      resources :pages, path: 'strony', only: %i[create destroy], controller: 'document_pages' do
+        resource :file, path: 'plik', only: :show, controller: 'document_files'
+        resource :position, path: 'pozycja', only: :update, controller: 'document_page_positions'
+      end
+      resource :history, path: 'historia', only: :show, controller: 'document_histories'
+      resource :suggestion, path: 'podpowiedz', only: :show, controller: 'document_suggestions'
+      resource :counterparty, path: 'kontrahent', only: %i[update destroy], controller: 'document_counterparties'
+      resources :contract_links, path: 'rozliczenia', only: %i[update destroy], controller: 'document_contract_links'
+    end
+    resources :trashed_documents, path: 'usuniete', only: %i[index update destroy]
+  end
+
   namespace :admin do
     get '', to: 'dashboard#index', as: '/'
 

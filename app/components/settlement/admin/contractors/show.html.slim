@@ -38,6 +38,9 @@
                   td.text-left = contract.updated_at.to_date
                   td.text-right = number_to_currency(contract.cost, unit: contract.currency_type.upcase)
 
+    - if can? :index, Archive::DocumentRecord
+      = render 'archive/admin/documents/linked', documents: Archive::LinkedDocuments.for_contractor(@contractor, current_ability), title: 'Dokumenty w archiwum', all_path: archive_documents_path(contractor_id: @contractor.id)
+
     .row
       - if can?(:update, @contractor)
         .large-4.columns

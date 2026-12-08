@@ -1,0 +1,10 @@
+- error = field_error(name)
+- suggested = suggested_field?(name)
+
+.archive-field class=[('archive-field--error' if error), ('archive-field--suggested' if suggested)]
+  label for="document_#{name}" = label
+  = yield
+  - if suggested
+    p.archive-hint id="suggested_#{name}" = ['Podpowiedź z odczytanego tekstu.', (previous_field_text(name) ? "Było: #{previous_field_text(name)}" : nil)].compact.join(' ')
+  - if error
+    p.archive-error id="error_#{name}" role="alert" = error

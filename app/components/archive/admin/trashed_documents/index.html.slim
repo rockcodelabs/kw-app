@@ -1,0 +1,18 @@
+- content_for :title, 'Usunięte - Archiwum KW Kraków'
+
+p= link_to '← Archiwum', archive_documents_path, class: 'archive-back'
+
+header.archive-page-header
+  h1 Usunięte dokumenty
+  p Dokumenty w koszu można przywrócić. Usunięcie na stałe kasuje też zdjęcia i nie można go cofnąć.
+
+p.archive-count role="status" W koszu: #{@documents.total_count}
+
+- if @documents.empty?
+  .archive-card.archive-card--empty
+    p Kosz jest pusty.
+- else
+  .archive-list
+    = render partial: 'archive/admin/documents/document', collection: @documents, as: :document, locals: { trashed: true }
+
+  = paginate @documents

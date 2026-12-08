@@ -23,6 +23,9 @@
 
           li= link_to 'Darowizny', '/darowizny'
 
+          - if can? :index, Archive::DocumentRecord
+            li= link_to 'Archiwum', archive_root_path
+
           - if current_user.roles.include?('office') || current_user.roles.include?('settings')
             li
               = link_to 'Biuro', admin_path

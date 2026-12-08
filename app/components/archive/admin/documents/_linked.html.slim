@@ -1,0 +1,16 @@
+/ Read-only list of the archive documents linked to a settlement contract or a contractor, for the settlement pages
+/ (Foundation markup). Shown to people who may open the archive; the caller passes only documents they may see.
+/ locals: documents (relation), title (text), all_path (optional link to the whole list in the archive)
+- items = documents.to_a
+- if items.any?
+  .row
+    .large-12.columns
+      b = title
+      ul
+        - items.each do |document|
+          - presenter = Archive::DocumentPresenter.new(document)
+          li
+            = link_to presenter.title_text, archive_document_path(document)
+            = " (#{[presenter.kind_label, presenter.date_text].compact.join(', ')})"
+      - if local_assigns[:all_path]
+        p = link_to 'Wszystkie w archiwum', all_path

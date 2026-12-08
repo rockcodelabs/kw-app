@@ -9,3 +9,6 @@ production:
   - default
   - mailers
   - low
+  # Reading the text of archive page photos (Tesseract): last in line, so it never delays mail or other jobs. Only one
+  # page is read at a time whatever the concurrency (Archive::OcrLock).
+  - ocr

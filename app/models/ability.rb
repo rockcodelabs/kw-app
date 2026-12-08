@@ -42,6 +42,17 @@ class Ability
     can :manage, Library::ItemRecord
   end
 
+  # Document archive (docs/DOCUMENT_ARCHIVE_PLAN.md, decision 2): the office adds and edits active documents.
+  # Deleting, restoring, removing for good and seeing the trash are for `archive_manager` (office_king and admin).
+  def archive_editor
+    can :create, Archive::DocumentRecord
+    can %i[read update], Archive::DocumentRecord, deleted_at: nil
+  end
+
+  def archive_manager
+    can :manage, Archive::DocumentRecord
+  end
+
   def not_active
     can :manage, Db::Activities::MountainRoute, user_id: user.id
     cannot :create, Db::Activities::MountainRoute
@@ -125,6 +136,7 @@ class Ability
     cannot :destroy, Settlement::ContractRecord
     can :analiza, Settlement::ContractRecord
     can :manage, Management::SettingsRecord
+    archive_manager
   end
 
   def projects
@@ -139,6 +151,7 @@ class Ability
   end
 
   def office
+    archive_editor
     can :manage, Management::ResolutionRecord
     can :manage, Settlement::ContractorRecord
     can :manage, Db::User
@@ -186,6 +199,7 @@ class Ability
   end
 
   def office_king
+    archive_manager
     can :read, PaperTrail::Version
     can :read, Settlement::ContractRecord
     can :destroy, Settlement::ContractRecord

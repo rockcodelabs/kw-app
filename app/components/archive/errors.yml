@@ -1,0 +1,24 @@
+pl:
+  dry_validation:
+    errors:
+      unknown_kind: nieznany rodzaj dokumentu
+      date_out_of_range: data jest poza dozwolonym zakresem
+      unknown_contractor: nie ma takiego kontrahenta
+      unknown_member: nie ma takiego członka
+      date?: musi być poprawną datą
+      int?: musi być liczbą całkowitą
+      str?: musi być tekstem
+      max_size?: jest za długie (maksymalnie %{num} znaków)
+# dry-validation resolves rule failures (key.failure(:symbol)) in its default locale (:en) when the
+# contract is called, so the messages must exist under :en as well (same Polish text).
+en:
+  dry_validation:
+    errors:
+      unknown_kind: nieznany rodzaj dokumentu
+      date_out_of_range: data jest poza dozwolonym zakresem
+      unknown_contractor: nie ma takiego kontrahenta
+      unknown_member: nie ma takiego członka
+      date?: musi być poprawną datą
+      int?: musi być liczbą całkowitą
+      str?: musi być tekstem
+      max_size?: jest za długie (maksymalnie %{num} znaków)

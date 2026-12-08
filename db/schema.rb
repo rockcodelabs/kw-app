@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.0].define(version: 2026_12_07_120000) do
+ActiveRecord::Schema[7.0].define(version: 2026_12_07_130100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
+  enable_extension "unaccent"
 
   create_table "activities_competitions", force: :cascade do |t|
     t.string "name", null: false
@@ -44,6 +45,49 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_07_120000) do
     t.integer "contract_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "archive_document_contracts", force: :cascade do |t|
+    t.bigint "document_id", null: false
+    t.bigint "contract_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contract_id"], name: "index_archive_document_contracts_on_contract_id"
+    t.index ["document_id", "contract_id"], name: "index_archive_document_contracts_on_document_id_and_contract_id", unique: true
+  end
+
+  create_table "archive_document_pages", force: :cascade do |t|
+    t.bigint "document_id", null: false
+    t.string "file", null: false
+    t.integer "position", default: 0, null: false
+    t.string "content_type"
+    t.integer "ocr_status", default: 0, null: false
+    t.text "ocr_text"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id", "position"], name: "index_archive_document_pages_on_document_id_and_position"
+  end
+
+  create_table "archive_documents", force: :cascade do |t|
+    t.integer "kind"
+    t.string "title"
+    t.string "author"
+    t.string "counterparty_name"
+    t.string "internal_number"
+    t.string "external_number"
+    t.date "document_date"
+    t.bigint "contractor_id"
+    t.integer "user_id"
+    t.integer "created_by_id"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contractor_id"], name: "index_archive_documents_on_contractor_id"
+    t.index ["created_by_id"], name: "index_archive_documents_on_created_by_id"
+    t.index ["deleted_at"], name: "index_archive_documents_on_deleted_at"
+    t.index ["document_date"], name: "index_archive_documents_on_document_date"
+    t.index ["user_id"], name: "index_archive_documents_on_user_id"
+    t.check_constraint "contractor_id IS NULL OR user_id IS NULL", name: "archive_documents_one_counterparty"
   end
 
   create_table "business_course_conversations", force: :cascade do |t|
@@ -1421,6 +1465,12 @@ ActiveRecord::Schema[7.0].define(version: 2026_12_07_120000) do
     t.index ["yearly_prize_edition_id"], name: "index_yearly_prize_requests_on_yearly_prize_edition_id"
   end
 
+  add_foreign_key "archive_document_contracts", "archive_documents", column: "document_id", on_delete: :cascade
+  add_foreign_key "archive_document_contracts", "contracts", on_delete: :cascade
+  add_foreign_key "archive_document_pages", "archive_documents", column: "document_id"
+  add_foreign_key "archive_documents", "contractors", on_delete: :nullify
+  add_foreign_key "archive_documents", "users", column: "created_by_id", on_delete: :nullify
+  add_foreign_key "archive_documents", "users", on_delete: :nullify
   add_foreign_key "club_meetings_ideas", "users"
   add_foreign_key "library_inventory_checks", "library_inventories", column: "inventory_id"
   add_foreign_key "library_inventory_checks", "library_items", column: "item_id"

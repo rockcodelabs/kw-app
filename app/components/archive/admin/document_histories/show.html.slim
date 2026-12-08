@@ -1,0 +1,25 @@
+- presenter = Archive::DocumentPresenter.new(@document)
+- content_for :title, "Historia - #{presenter.title_text} - Archiwum KW Kraków"
+- shown = ->(value) { value.presence || '(brak)' }
+
+p= link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'archive-back'
+
+header#history-header.archive-page-header
+  h1 Historia: #{presenter.title_text}
+  p.archive-muted Od najnowszej zmiany. Pokazane są zmiany danych dokumentu, kosz i przywrócenie.
+
+ol.archive-history
+  - @entries.each do |entry|
+    li.archive-card.archive-history__entry
+      p.archive-history__head
+        strong = entry.title
+        = ' '
+        span.archive-muted #{entry.who}, #{entry.at.in_time_zone.strftime('%d.%m.%Y %H:%M')}
+      - if entry.changes.any?
+        ul.archive-history__changes
+          - entry.changes.each do |change|
+            li
+              span.archive-history__label = "#{change.label}: "
+              span.archive-history__from = shown.call(change.from)
+              = ' → '
+              span.archive-history__to = shown.call(change.to)

@@ -209,6 +209,9 @@
                 button.close-button aria-label=("Close reveal") data-close="" type="button" 
                   span aria-hidden="true"  &times;
 
+    - if can? :index, Archive::DocumentRecord
+      = render 'archive/admin/documents/linked', documents: Archive::LinkedDocuments.for_contract(@contract, current_ability), title: 'Dokumenty w archiwum'
+
     .row
       .large-12.columns
         = render 'state_link', contract: @contract, class_value: 'button alert'

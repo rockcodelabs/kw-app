@@ -6,6 +6,7 @@
 //= link library_inventory_scans.js
 //= link library_label_print.js
 //= link library_turbo.js
+//= link archive.js
 //= link_directory ../stylesheets .css
 //= link_directory ../stylesheets .scss
 //= link_directory ../stylesheets .sass

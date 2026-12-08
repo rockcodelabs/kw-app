@@ -1,0 +1,49 @@
+- kinds = [['Nie ustawiono', ''], ['Umowa', 'agreement'], ['Pismo', 'letter']]
+
+section#document-fields.archive-card.archive-section
+  h2 = local_assigns.fetch(:title, 'Dane dokumentu')
+
+  - if editable
+    = form_with url: archive_document_path(document), method: :patch, class: 'archive-form' do
+      - if @errors.present?
+        p.archive-error role="alert" Popraw zaznaczone pola.
+
+      = render 'archive/admin/documents/field', label: 'Rodzaj', name: :kind do
+        = select_tag 'document[kind]', options_for_select(kinds, field_value(:kind).to_s), id: 'document_kind', class: 'archive-input', 'aria-invalid': field_error(:kind).present?.to_s, 'aria-describedby': (field_error(:kind) ? 'error_kind' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Tytuł', name: :title do
+        = text_field_tag 'document[title]', field_value(:title), id: 'document_title', class: 'archive-input', maxlength: 255, 'aria-invalid': field_error(:title).present?.to_s, 'aria-describedby': (field_error(:title) ? 'error_title' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Autor (kto napisał lub podpisał)', name: :author do
+        = text_field_tag 'document[author]', field_value(:author), id: 'document_author', class: 'archive-input', maxlength: 255, 'aria-invalid': field_error(:author).present?.to_s, 'aria-describedby': (field_error(:author) ? 'error_author' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Data dokumentu', name: :document_date do
+        = date_field_tag 'document[document_date]', field_value(:document_date), id: 'document_document_date', class: 'archive-input', 'aria-invalid': field_error(:document_date).present?.to_s, 'aria-describedby': (field_error(:document_date) ? 'error_document_date' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Numer w klubie (wewnętrzny)', name: :internal_number do
+        = text_field_tag 'document[internal_number]', field_value(:internal_number), id: 'document_internal_number', class: 'archive-input', maxlength: 100, 'aria-invalid': field_error(:internal_number).present?.to_s, 'aria-describedby': (field_error(:internal_number) ? 'error_internal_number' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Numer na dokumencie (zewnętrzny)', name: :external_number do
+        = text_field_tag 'document[external_number]', field_value(:external_number), id: 'document_external_number', class: 'archive-input', maxlength: 100, 'aria-invalid': field_error(:external_number).present?.to_s, 'aria-describedby': (field_error(:external_number) ? 'error_external_number' : nil)
+
+      = render 'archive/admin/documents/field', label: 'Strona dokumentu (nazwa z dokumentu)', name: :counterparty_name do
+        = text_field_tag 'document[counterparty_name]', field_value(:counterparty_name), id: 'document_counterparty_name', class: 'archive-input', maxlength: 255, 'aria-invalid': field_error(:counterparty_name).present?.to_s, 'aria-describedby': (field_error(:counterparty_name) ? 'error_counterparty_name' : nil)
+
+      .archive-actions
+        = submit_tag 'Zapisz', class: 'archive-button archive-button--primary archive-button--big'
+        - if local_assigns[:cancel_path]
+          = link_to 'Anuluj', local_assigns[:cancel_path], class: 'archive-button'
+  - else
+    dl.archive-facts
+      dt Rodzaj
+      dd = document.kind_label
+      dt Autor
+      dd = document.author.presence || '—'
+      dt Data dokumentu
+      dd = document.document_date ? document.document_date.strftime('%d.%m.%Y') : '—'
+      dt Numer w klubie
+      dd = document.internal_number.presence || '—'
+      dt Numer na dokumencie
+      dd = document.external_number.presence || '—'
+      dt Strona dokumentu
+      dd = document.counterparty_name.presence || '—'

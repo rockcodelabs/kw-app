@@ -1,0 +1,34 @@
+- presenter = Archive::DocumentPresenter.new(@document)
+- content_for :title, "#{presenter.title_text} - Archiwum KW Kraków"
+- editable = !@document.trashed?
+
+p= link_to '← Archiwum', archive_documents_path, class: 'archive-back'
+
+header#document-header.archive-page-header
+  h1 = presenter.title_text
+  p.archive-card__meta
+    span.archive-badge = presenter.kind_label
+    - if presenter.date_text
+      span.archive-card__date = presenter.date_text
+    - if presenter.counterparty_label
+      span = presenter.counterparty_label
+  p= link_to 'Historia zmian', archive_document_history_path(@document), class: 'archive-link'
+
+- unless editable
+  .archive-notice role="status"
+    strong Ten dokument jest w koszu.
+    |  Można go tylko przeglądać.
+
+= render 'archive/admin/documents/pages', document: @document, editable: editable
+
+- if editable
+  = render 'archive/admin/documents/suggestion', document: @document
+
+= render 'archive/admin/documents/fields', document: @document, editable: editable
+
+= render 'archive/admin/documents/counterparty', document: @document, editable: editable
+
+= render 'archive/admin/documents/contracts', document: @document, editable: editable
+
+- if can?(:destroy, @document)
+  = render 'archive/admin/documents/trash', document: @document

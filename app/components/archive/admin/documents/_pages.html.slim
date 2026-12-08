@@ -1,0 +1,19 @@
+- pages = document.pages.to_a
+
+section#document-pages.archive-card.archive-section
+  h2 Strony (#{pages.size})
+
+  - if pages.empty?
+    p.archive-muted Brak stron.
+  - else
+    .archive-pages
+      - pages.each_with_index do |page, index|
+        = render 'archive/admin/documents/page', document: document, page: page, number: index + 1, first: index.zero?, last: index == pages.size - 1, editable: editable
+
+  - if editable
+    = form_with url: archive_document_pages_path(document), method: :post, multipart: true, class: 'archive-upload', data: { upload_form: true } do
+      .archive-picker
+        label.archive-button.archive-button--primary.archive-button--big for="add_pages_files" Dodaj stronę
+        = file_field_tag 'files[]', id: 'add_pages_files', multiple: true, accept: 'image/*,application/pdf', data: { autosubmit: true }
+      p.archive-status role="status" aria-live="polite" data-upload-status=true
+      = submit_tag 'Dodaj wybrane strony', class: 'archive-button'

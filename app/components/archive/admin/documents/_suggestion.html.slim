@@ -1,0 +1,16 @@
+- state = Archive::DocumentPresenter.new(document).ocr_state
+
+section#document-suggestion.archive-card.archive-section
+  h2 Podpowiedź z tekstu
+
+  - case state
+  - when :ready
+    p.archive-muted Tekst ze zdjęć jest odczytany. Podpowiemy rodzaj, tytuł, datę, numer i nazwę strony. Nic się nie zapisze, dopóki tego nie potwierdzisz.
+    = link_to 'Podpowiedz', archive_document_suggestion_path(document), class: 'archive-button archive-button--primary archive-button--big'
+  - when :pending
+    p.archive-muted Strony są jeszcze czytane. Odśwież ekran za chwilę.
+    = link_to 'Odśwież', archive_document_path(document), class: 'archive-button'
+  - when :empty
+    p.archive-muted Nie udało się odczytać tekstu ze zdjęć. Uzupełnij dane ręcznie.
+  - else
+    p.archive-muted Dodaj zdjęcie dokumentu, aby podpowiedzieć dane z jego tekstu.

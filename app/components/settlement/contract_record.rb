@@ -80,6 +80,9 @@ module Settlement
     has_many :project_items, as: :accountable, class_name: '::Settlement::ProjectItemRecord'
     has_many :projects, through: :project_items
 
+    has_many :archive_document_contracts, class_name: 'Archive::DocumentContractRecord', foreign_key: :contract_id
+    has_many :archive_documents, through: :archive_document_contracts, source: :document
+
     has_many :photos, as: :uploadable, class_name: 'Storage::UploadRecord'
     accepts_nested_attributes_for :photos, reject_if: proc { |attributes| attributes[:file].blank? }
 

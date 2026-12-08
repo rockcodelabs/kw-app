@@ -10,6 +10,8 @@ module Archive
       WEAK_LABEL = /\b(?:numer|nr)[\s.:]*(?<token>[^\s,;()]+)/i
       CASE_NUMBER = /\A[[:upper:]][[:alnum:]]*(?:[.-][[:alnum:]]+){2,}\z/
       DATE_LIKE = %r{\A\d{1,2}[./-]\d{1,2}[./-]\d{4}\z}
+      # A resolution is numbered number/month/year ("03/03/2025"): after a label that is a number, not a date.
+      RESOLUTION_NUMBER = %r{\A\d{1,3}/\d{1,2}/\d{4}\z}
       TOP_LINES = 12
       LENGTH = (3..40)
 
@@ -30,7 +32,8 @@ module Archive
       end
 
       def labelled(text, pattern)
-        text.to_enum(:scan, pattern).map { clean(Regexp.last_match[:token]) }.find { |token| valid?(token) }
+        text.to_enum(:scan, pattern).map { clean(Regexp.last_match[:token]) }
+            .find { |token| valid?(token) || token.match?(RESOLUTION_NUMBER) }
       end
 
       def at_the_top(text)

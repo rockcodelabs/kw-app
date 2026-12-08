@@ -8,7 +8,7 @@ module Archive
       extend ActiveSupport::Concern
 
       included do
-        helper_method :field_value, :field_error, :suggested_field?, :previous_field_text
+        helper_method :field_value, :field_error, :suggested_field?, :previous_field_text, :suggestion_label
       end
 
       private
@@ -24,6 +24,10 @@ module Archive
       # Fields changed by a suggestion (Archive::Admin::DocumentSuggestionsController), nothing otherwise.
       def suggested_field?(name)
         (@suggested || {}).key?(name)
+      end
+
+      def suggestion_label
+        @source == :ai ? 'Podpowiedź AI.' : 'Podpowiedź z odczytanego tekstu.'
       end
 
       # The text of what the field held before a suggestion changed it, nil when it was empty.

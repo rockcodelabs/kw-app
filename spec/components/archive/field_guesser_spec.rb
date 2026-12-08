@@ -7,6 +7,20 @@ require 'rails_helper'
 RSpec.describe Archive::FieldGuesser do
   subject(:guesser) { described_class.new }
 
+  let(:resolution) do
+    <<~TEXT
+      Uchwała Zarządu Klubu Wysokogórskiego Kraków
+
+      Numer: 03/03/2025
+
+      Data przyjęcia uchwały: 04.03.2025 r.
+
+      Tytuł: Zwołanie Wyborczego Walnego Zebrania Członków Klubu Wysokogórskiego Kraków na dzień 14 maja 2025 roku.
+
+      Zebranie odbędzie się w Krakowie, w dniu 14 maja 2025 r. o godzinie 17.30.
+    TEXT
+  end
+
   let(:contract) do
     <<~TEXT
       Kraków, 12.03.2026 r.
@@ -117,6 +131,12 @@ RSpec.describe Archive::FieldGuesser do
       kind: 'letter', document_date: Date.new(2026, 4, 30), external_number: 'RRGP.1510.3.2026.KS',
       counterparty_name: 'Urząd gminy krzemieniewo', title: 'Pismo - Urząd gminy krzemieniewo'
     )
+  end
+
+  it 'reads a board resolution: the number is not taken for a date, the adoption date is' do
+    result = guesser.call(resolution)
+
+    expect(result.fields).to include(external_number: '03/03/2025', document_date: Date.new(2025, 3, 4))
   end
 
   it 'does not guess the author' do

@@ -8,7 +8,10 @@ header#suggestion-header.archive-page-header
 
 .archive-notice role="status"
   strong Nic nie zostało jeszcze zapisane.
-  |  Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Odczytany tekst bywa niedokładny.
+  - if @source == :ai
+    |  Zdjęcia pierwszych stron zostały wysłane do zewnętrznej usługi OpenAI. Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Podpowiedź AI bywa błędna.
+  - else
+    |  Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Odczytany tekst bywa niedokładny.
 
 = render 'archive/admin/documents/fields', document: @document, editable: true, title: 'Dane do sprawdzenia', cancel_path: archive_document_path(@document)
 

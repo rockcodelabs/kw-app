@@ -107,6 +107,24 @@ RSpec.describe Archive::Guess::Dates do
     end
   end
 
+  describe 'a document number that looks like a date' do
+    it 'is not a date: "Numer: 03/03/2025" on a resolution' do
+      expect(guess('Numer: 03/08/2025')).to be_nil
+      expect(guess('Nr 03/03/2025')).to be_nil
+      expect(guess('uchwała nr: 12.03.2026')).to be_nil
+    end
+
+    it 'does not hide the real date next to it' do
+      text = "Numer: 03/03/2025\nData przyjęcia uchwały: 04.03.2025 r.\nZebranie odbędzie się 14 maja 2025 r."
+
+      expect(guess(text)).to eq(Date.new(2025, 3, 4))
+    end
+
+    it 'still reads a date after other words that end in "nr"' do
+      expect(guess('Kraków, dnia 12.03.2026')).to eq(Date.new(2026, 3, 12))
+    end
+  end
+
   it 'finds nothing in text without a date, blank text or nil' do
     expect(guess('Umowa bez daty')).to be_nil
     expect(guess('')).to be_nil

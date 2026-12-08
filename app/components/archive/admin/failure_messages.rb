@@ -7,11 +7,20 @@ module Archive
       ALLOWED_FILES = 'Dozwolone są zdjęcia (JPG, PNG, WebP lub HEIC) i pliki PDF, do 15 MB każdy.'
       MAX_PAGES = Archive::PageRecord::MAX_PER_DOCUMENT
       NO_CONTRACT_ACCESS = 'Nie ma takiego rozliczenia albo nie masz do niego dostępu'
+      AI_FAILED = 'Usługa AI nie zadziałała. Spróbuj ponownie albo uzupełnij dane ręcznie.'
       MESSAGES = {
         no_files: 'Wybierz zdjęcie lub plik PDF',
         trashed: 'Dokument jest w koszu. Przywróć go, aby go zmieniać.',
         not_found: 'Nie ma takiej strony',
         not_trashed: 'Najpierw przenieś dokument do kosza.',
+        not_failed: 'Ta strona nie wymaga ponownego czytania.',
+        no_images: 'Podpowiedź AI potrzebuje zdjęcia. Dodaj zdjęcie dokumentu.',
+        missing_api_key: 'Podpowiedź AI nie jest tu włączona.',
+        timeout: 'Usługa AI nie odpowiedziała na czas. Spróbuj ponownie.',
+        refusal: 'Usługa AI nie odczytała tej strony. Uzupełnij dane ręcznie.',
+        storage_error: 'Nie udało się odczytać zdjęcia z magazynu. Spróbuj ponownie.',
+        network_error: AI_FAILED, api_error: AI_FAILED, incomplete: AI_FAILED, invalid_json: AI_FAILED,
+        invalid_response: AI_FAILED,
         pending: 'Strony są jeszcze czytane. Spróbuj za chwilę.',
         no_text: 'Nie ma tekstu do podpowiedzi. Uzupełnij dane ręcznie.',
         nothing_found: 'Nic nie rozpoznano w odczytanym tekście. Uzupełnij dane ręcznie.',

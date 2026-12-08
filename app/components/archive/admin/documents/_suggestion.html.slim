@@ -1,4 +1,5 @@
-- state = Archive::DocumentPresenter.new(document).ocr_state
+- presenter = Archive::DocumentPresenter.new(document)
+- state = presenter.ocr_state
 
 section#document-suggestion.archive-card.archive-section
   h2 Podpowiedź z tekstu
@@ -14,3 +15,12 @@ section#document-suggestion.archive-card.archive-section
     p.archive-muted Nie udało się odczytać tekstu ze zdjęć. Uzupełnij dane ręcznie.
   - else
     p.archive-muted Dodaj zdjęcie dokumentu, aby podpowiedzieć dane z jego tekstu.
+
+  - if Archive::VisionClient.configured?
+    h3 Podpowiedź AI (OpenAI)
+    p.archive-muted Zdjęcia pierwszych dwóch stron zostaną wysłane do zewnętrznej usługi OpenAI, która podpowie też autora. Użyj tylko wtedy, gdy dokument może opuścić nasz serwer. Nic się nie zapisze, dopóki tego nie potwierdzisz.
+    - if presenter.cover_page
+      = button_to 'Podpowiedz z AI (OpenAI)', archive_document_ai_suggestion_path(document), method: :post, class: 'archive-button archive-button--big', form: { class: 'archive-inline-form', data: { confirm: 'Zdjęcia pierwszych dwóch stron zostaną wysłane do usługi OpenAI poza naszym serwerem. Kontynuować?' } }
+    - else
+      button.archive-button.archive-button--big type="button" disabled=true Podpowiedz z AI (OpenAI)
+      p.archive-muted Dodaj zdjęcia dokumentu, aby użyć podpowiedzi AI.

@@ -19,16 +19,30 @@ module Archive
       before_action :load_document
 
       def show
+        suggestion_page
+      end
+
+      private
+
+      # Both suggestions (this one, from the text, and the AI one of the subclass) end up on the same form.
+      def suggestion_page
         return back(failure_message(:trashed)) if @document.trashed?
 
-        result = Archive::Operation::SuggestFromText.new.call(document: @document)
+        result = suggest
         return back(failure_message(result.failure)) if result.failure?
         return back(failure_message(:nothing_found)) if nothing_found?(result.value!)
 
         show_suggestion(result.value!)
+        render :show
       end
 
-      private
+      def suggest
+        Archive::Operation::SuggestFromText.new.call(document: @document)
+      end
+
+      def source
+        :text
+      end
 
       def load_document
         @document = Archive::DocumentRecord.preload(:pages, :contractor, :member).find(params[:document_id])
@@ -42,6 +56,7 @@ module Archive
       def show_suggestion(suggestion)
         @typed = FIELDS.to_h { |name| [name, field_value_with(suggestion[:fields], name)] }
         @suggested = changed_fields(suggestion[:fields])
+        @source = source
         @choices = @document.counterparty ? NO_CHOICES : suggestion.slice(:contractors, :members)
         response.headers['Cache-Control'] = 'private, no-store'
       end

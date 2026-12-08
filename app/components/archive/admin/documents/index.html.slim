@@ -1,27 +1,36 @@
 - content_for :title, 'Archiwum - KW Kraków'
-
 - filtered = @filters.values.any?(&:present?)
+= render 'archive/admin/shared/assets'
 
-header.archive-page-header
-  h1 Archiwum
-  p Umowy i pisma klubu
-  - if can? :create, Archive::DocumentRecord
-    p= link_to 'Dodaj dokument', new_archive_document_path, class: 'archive-button archive-button--primary archive-button--big'
-  - if can? :destroy, Archive::DocumentRecord
-    p= link_to 'Usunięte', archive_trashed_documents_path, class: 'archive-link'
+.row.expanded
+  .large-4.columns
+    h3 Archiwum
+    p.archive-muted Umowy i pisma klubu
+  .large-8.columns
+    .text-right
+      - if can? :destroy, Archive::DocumentRecord
+        = link_to 'Usunięte', archive_trashed_documents_path, class: 'button warning'
+      - if can? :create, Archive::DocumentRecord
+        = link_to 'Dodaj dokument', new_archive_document_path, class: 'button'
 
-= render 'archive/admin/documents/filters', filters: @filters, years: @years, filtered: filtered, contractor: @filter_contractor, member: @filter_member
+.row.expanded
+  .large-12.columns
+    .callout
+      = render 'archive/admin/documents/filters', filters: @filters, years: @years, filtered: filtered, contractor: @filter_contractor, member: @filter_member
 
-p.archive-count role="status" Znaleziono: #{@documents.total_count}
+.row.expanded
+  .large-12.columns
+    p.archive-count role="status" Znaleziono: #{@documents.total_count}
 
-- if @documents.empty?
-  .archive-card.archive-card--empty
-    - if filtered
-      p Nic nie znaleziono. Zmień wyszukiwane słowa lub filtry.
+    - if @documents.empty?
+      .callout.archive-card--empty
+        - if filtered
+          p Nic nie znaleziono. Zmień wyszukiwane słowa lub filtry.
+        - else
+          p Nie ma jeszcze żadnych dokumentów.
     - else
-      p Nie ma jeszcze żadnych dokumentów.
-- else
-  .archive-list
-    = render partial: 'archive/admin/documents/document', collection: @documents, as: :document
+      = render 'archive/admin/documents/table', documents: @documents, trashed: false
 
-  = paginate @documents
+.row.expanded
+  .large-12.columns
+    = paginate @documents

@@ -1,22 +1,30 @@
 - presenter = Archive::DocumentPresenter.new(@document)
 - content_for :title, "Podpowiedź - #{presenter.title_text} - Archiwum KW Kraków"
+= render 'archive/admin/shared/assets'
 
-p= link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'archive-back'
+.row.expanded
+  .large-8.columns
+    h3#suggestion-header Podpowiedź dla: #{presenter.title_text}
+  .large-4.columns
+    .text-right
+      = link_to '← Wróć do dokumentu', archive_document_path(@document), class: 'button secondary hollow'
 
-header#suggestion-header.archive-page-header
-  h1 Podpowiedź dla: #{presenter.title_text}
+.row.expanded.archive-layout
+  .large-7.columns.archive-layout__viewer
+    = render 'archive/admin/documents/viewer', document: @document
 
-.archive-notice role="status"
-  strong Nic nie zostało jeszcze zapisane.
-  - if @source == :ai
-    |  Zdjęcia pierwszych stron zostały wysłane do zewnętrznej usługi OpenAI. Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Podpowiedź AI bywa błędna.
-  - else
-    |  Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Odczytany tekst bywa niedokładny.
+  .large-5.columns.archive-layout__details
+    .callout.warning role="status"
+      strong Nic nie zostało jeszcze zapisane.
+      - if @source == :ai
+        |  Zdjęcia pierwszych stron zostały wysłane do zewnętrznej usługi OpenAI. Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Podpowiedź AI bywa błędna.
+      - else
+        |  Sprawdź zaznaczone pola, popraw je i naciśnij Zapisz. Odczytany tekst bywa niedokładny.
 
-= render 'archive/admin/documents/fields', document: @document, editable: true, title: 'Dane do sprawdzenia', cancel_path: archive_document_path(@document)
+    = render 'archive/admin/documents/fields', document: @document, editable: true, title: 'Dane do sprawdzenia', cancel_path: archive_document_path(@document)
 
-- if @choices.values.any?(&:any?)
-  section#suggestion-counterparty.archive-card.archive-section
-    h2 Kontrahent lub członek
-    p.archive-muted Pasują do nazwy z dokumentu. Wybranie od razu zapisuje powiązanie i wraca do dokumentu, bez zapisu pól powyżej.
-    = render 'archive/admin/documents/party_choices', document: @document, choices: @choices
+    - if @choices.values.any?(&:any?)
+      section#suggestion-counterparty.callout.archive-section
+        h5 Kontrahent lub członek
+        p.archive-muted Pasują do nazwy z dokumentu. Wybranie od razu zapisuje powiązanie i wraca do dokumentu, bez zapisu pól powyżej.
+        = render 'archive/admin/documents/party_choices', document: @document, choices: @choices

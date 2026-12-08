@@ -7,6 +7,8 @@
 
 .library-book-screen
   = render 'library/admin/inventories/item_card', item: item, inventory: inventory
+  .library-actions
+    = link_to 'Edytuj dane', edit_admin_inventory_item_scans_path(inventory, item.id), class: 'library-button library-button--secondary library-button--block'
 
   - if item.guide?
     = render 'library/admin/item_labels/shelf', item: item, inventory: inventory, regions: regions

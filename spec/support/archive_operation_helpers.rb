@@ -41,3 +41,11 @@ RSpec.configure do |config|
   config.before(:each, file_path: ARCHIVE_UPLOAD_SPECS) { clean_archive_uploads }
   config.after(:each, file_path: ARCHIVE_UPLOAD_SPECS) { clean_archive_uploads }
 end
+
+# The archive pages use the main layout (top bar, Foundation), which includes the whole application script; compiling
+# it needs a JavaScript runtime that the specs do not have. The pages never depend on its content here.
+RSpec.configure do |config|
+  config.before(:each, type: :request, file_path: ARCHIVE_UPLOAD_SPECS) do
+    allow_any_instance_of(ActionView::Base).to receive(:javascript_include_tag).and_return('')
+  end
+end

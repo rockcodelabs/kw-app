@@ -1,376 +1,305 @@
-$ink: #17211e
+// The archive pages inside the main layout (top bar, Foundation). Only what Foundation does not give us: the photo
+// viewer, the tabs' content, the table cells, the suggestion highlight and the upload drop zone. Phones keep working:
+// the viewer is only shown on a large screen and the columns stack.
 $muted: #5d6b66
-$surface: #ffffff
-$canvas: #f3f6f4
 $border: #d6dfdb
-$accent: #176c57
-$accent-dark: #0e4d3d
 $warning: #744308
 $warning-bg: #fff0d3
 $danger: #a33131
+$accent: #176c57
 
-*
-  box-sizing: border-box
+.archive-muted,
+.archive-hint,
+.archive-status
+  color: $muted
 
-html
-  color: $ink
-  background: $canvas
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif
-  font-size: 16px
-  line-height: 1.5
+.archive-hint,
+.archive-status
+  margin: 0 0 .5rem
 
-body
-  min-height: 100vh
-  min-height: 100dvh
-  margin: 0
-  background: $canvas
-
-button,
-input,
-select,
-textarea
-  font: inherit
-
-button,
-a
-  -webkit-tap-highlight-color: transparent
-
-a
-  color: $accent-dark
-
-*:focus-visible
-  outline: 3px solid #e09f24
-  outline-offset: 3px
-
-.archive-skip-link
-  position: fixed
-  top: 0
-  left: 1rem
-  z-index: 20
-  padding: .75rem 1rem
-  transform: translateY(-120%)
-  color: #fff
-  background: $ink
-  border-radius: 0 0 .5rem .5rem
-
-  &:focus
-    transform: translateY(0)
-
-.archive-shell__header
-  color: #fff
-  background: #173f35
-
-.archive-shell__bar
-  display: flex
-  align-items: center
-  justify-content: space-between
-  gap: 1rem
-  width: 100%
-  max-width: 56rem
-  margin: 0 auto
-  padding: .8rem 1rem
-  padding-top: calc(.8rem + env(safe-area-inset-top))
-  padding-right: calc(1rem + env(safe-area-inset-right))
-  padding-left: calc(1rem + env(safe-area-inset-left))
-
-.archive-shell__brand
-  color: #fff
-  font-weight: 750
-  text-decoration: none
-
-.archive-shell__nav
-  display: flex
-  gap: 1rem
-
-.archive-shell__nav a
-  display: inline-flex
-  min-height: 2.75rem
-  align-items: center
-  color: #fff
-
-.archive-shell__main
-  width: 100%
-  max-width: 56rem
-  margin: 0 auto
-  padding: 1rem
-  padding-right: calc(1rem + env(safe-area-inset-right))
-  padding-bottom: calc(2rem + env(safe-area-inset-bottom))
-  padding-left: calc(1rem + env(safe-area-inset-left))
-
-.archive-flash
-  margin: 0 0 1rem
-  padding: .8rem 1rem
-  color: #0c553a
-  background: #dff4eb
-  border-radius: .6rem
-
-.archive-flash--alert
-  color: #7c2323
-  background: #fbe3e3
-
-.archive-page-header
-  margin: .5rem 0 1rem
-
-  h1
-    margin: 0 0 .25rem
-    font-size: clamp(1.65rem, 6vw, 2.35rem)
-    line-height: 1.15
-
-  p
-    margin: 0
-    color: $muted
-
-.archive-filters
-  display: grid
-  gap: .9rem
-  margin: 0 0 1rem
-  padding: 1rem
-  background: $surface
-  border: 1px solid $border
-  border-radius: .85rem
-
-.archive-field
-  display: grid
-  gap: .3rem
-
-  label
-    font-weight: 700
-
-.archive-filter-row
-  display: grid
-  grid-template-columns: 1fr 1fr
-  gap: .75rem
-
-.archive-input
-  width: 100%
-  min-height: 3rem
-  padding: .65rem .75rem
-  color: $ink
-  background: #fff
-  border: 1px solid #9dacA6
-  border-radius: .55rem
-
-.archive-checkbox
-  display: flex
-  align-items: center
-  gap: .65rem
-  min-height: 2.75rem
-
-  input
-    width: 1.35rem
-    height: 1.35rem
-
-.archive-chip
-  display: inline-block
-  margin: 0
-  padding: .3rem .7rem
-  background: #e8f0ed
-  border-radius: 999px
+.archive-status
+  min-height: 1.5rem
   font-weight: 650
-
-.archive-actions
-  display: flex
-  flex-wrap: wrap
-  gap: .7rem
-
-.archive-button
-  display: inline-flex
-  min-height: 3rem
-  align-items: center
-  justify-content: center
-  padding: .65rem 1.1rem
-  color: $accent-dark
-  background: #fff
-  border: 1px solid $accent
-  border-radius: .6rem
-  font-weight: 700
-  text-decoration: none
-  cursor: pointer
-
-.archive-button--primary
-  color: #fff
-  background: $accent
 
 .archive-count
   margin: 0 0 .75rem
   color: $muted
   font-weight: 650
 
-.archive-list
-  display: grid
-  gap: .75rem
-
-.archive-card
-  display: flex
-  gap: .9rem
-  padding: .9rem
-  background: $surface
-  border: 1px solid $border
-  border-radius: .85rem
-  box-shadow: 0 2px 10px rgba(18, 46, 38, .06)
-
-.archive-card--empty
-  display: block
-
-  p
-    margin: 0
-
-.archive-card__thumb
-  flex: 0 0 5.5rem
-  width: 5.5rem
-  height: 5.5rem
-  overflow: hidden
-  background: #e8f0ed
-  border-radius: .55rem
-
-  img
-    display: block
-    width: 100%
-    height: 100%
-    object-fit: cover
-
-.archive-card__placeholder
-  display: flex
-  width: 100%
-  height: 100%
-  align-items: center
-  justify-content: center
-  padding: .3rem
-  color: $muted
-  font-size: .8rem
+.archive-link
   font-weight: 700
-  text-align: center
 
-.archive-card__body
-  min-width: 0
-  flex: 1
+.archive-inline-form
+  display: inline-block
+  margin: 0
 
-  p
-    margin: .2rem 0
+.archive-actions,
+.archive-page__actions
+  display: flex
+  flex-wrap: wrap
+  gap: .5rem
+  align-items: center
 
-.archive-card__title
-  margin: 0 0 .25rem
-  font-size: 1.15rem
-  line-height: 1.25
-  overflow-wrap: anywhere
+  .button
+    margin-bottom: 0
 
 .archive-card__meta
   display: flex
   flex-wrap: wrap
   align-items: center
-  gap: .5rem
+  gap: .6rem
+  margin: 0
+  color: $muted
 
-.archive-card__counterparty
+.archive-card--empty p
+  margin: 0
+
+// ---- list, trash and history tables
+
+// The application truncates every table cell on a wide screen (one line with "..."); titles and names must be read in
+// full here, so the archive tables wrap.
+.archive-table
+  width: 100%
+
+  td,
+  th
+    max-width: none
+    overflow: visible
+    text-overflow: clip
+    white-space: normal
+    overflow-wrap: anywhere
+
+  td
+    vertical-align: middle
+
+// A phone: every document is one compact card (photo on the left, the details next to it) instead of a stack of cells.
+@media screen and (max-width: 63.9375em)
+  .archive-table
+    display: block
+
+    thead
+      display: none
+
+    tbody
+      display: block
+
+    tr
+      display: grid
+      grid-template-columns: 4.5rem 1fr
+      column-gap: .75rem
+      row-gap: .15rem
+      margin: 0 0 .6rem
+      padding: .6rem
+      background: #fff
+      border: 1px solid $border
+      border-radius: 6px
+
+    td
+      display: block
+      grid-column: 2
+      padding: 0
+      text-align: left
+
+    td.archive-table__thumb
+      grid-column: 1
+      grid-row: 1 / span 6
+
+    .archive-table__title
+      order: 1
+      font-size: 1.05rem
+
+    .archive-table__date
+      order: 2
+      color: $muted
+
+    .archive-table__party
+      order: 3
+
+    .archive-table__numbers
+      order: 4
+
+    .archive-table__pages
+      order: 5
+
+    .archive-table__deleted
+      order: 6
+      margin-top: .4rem
+
+  // The history keeps its columns readable: every entry is a card with its parts one under another.
+  .archive-history__entry
+    td
+      display: block
+      padding: .1rem 0
+
+.archive-table__thumb img
+  display: block
+  width: 64px
+  height: 64px
+  margin: 0 auto
+  object-fit: cover
+  border-radius: 4px
+
+.archive-card__placeholder
+  display: flex
+  width: 64px
+  height: 64px
+  margin: 0 auto
+  align-items: center
+  justify-content: center
+  padding: .2rem
+  color: $muted
+  background: #e8f0ed
+  border-radius: 4px
+  font-size: .75rem
+  font-weight: 700
+  text-align: center
+
+.archive-card__title
+  font-weight: 700
   overflow-wrap: anywhere
 
-.archive-card__numbers,
-.archive-card__pages,
-.archive-muted
-  color: $muted
-  font-size: .9rem
-
-.archive-badge
-  display: inline-flex
-  align-items: center
-  min-height: 1.75rem
-  padding: .15rem .6rem
-  color: #24423a
-  background: #e8f0ed
-  border-radius: 999px
-  font-size: .85rem
-  font-weight: 650
-
-.archive-badge--warning
-  color: $warning
-  background: $warning-bg
-
-.archive-notice
-  margin: 0 0 1rem
-  padding: .8rem 1rem
-  color: $warning
-  background: $warning-bg
-  border-radius: .6rem
-
-.archive-back
-  margin: 0 0 .5rem
-
-  a
-    display: inline-flex
-    min-height: 2.75rem
-    align-items: center
-    font-weight: 700
-
 .archive-card__link
-  color: inherit
   text-decoration: none
 
   &:hover,
   &:focus-visible
     text-decoration: underline
 
-.archive-section
+.archive-card__counterparty,
+.archive-card__numbers
+  overflow-wrap: anywhere
+
+.archive-card__numbers,
+.archive-card__pages,
+.archive-card__deleted
+  color: $muted
+  font-size: .9rem
+
+.archive-card__deleted
   display: block
-  margin: 0 0 1rem
+  margin: 0 0 .4rem
 
-  h2
+.archive-badge
+  margin: 0
+
+.archive-filters
+  .archive-checkbox
+    display: flex
+    align-items: center
+    gap: .6rem
+    padding-top: 1.55rem
+
+    input
+      margin: 0
+
+    label
+      margin: 0
+
+  .archive-filters__actions
+    .button
+      margin: 0 0 0 .5rem
+
+.archive-chip
+  margin: 0 .5rem .5rem 0
+
+// ---- the document screen: viewer and tabs
+
+.archive-layout
+  align-items: flex-start
+
+.archive-layout__details
+  .tabs-content
+    padding: 1rem
+    border-top: 0
+
+  .tabs-panel
+    padding: 0
+
+.archive-section
+  margin: 0 0 1.25rem
+
+  h5
     margin: 0 0 .75rem
-    font-size: 1.2rem
 
-.archive-upload
-  display: grid
-  gap: .75rem
+.archive-viewer__bar
+  display: flex
+  flex-wrap: wrap
+  align-items: center
+  gap: .6rem
+  margin: 0 0 .6rem
 
-.archive-picker
-  position: relative
+  .button
+    margin: 0
 
-  label
+.archive-viewer__label
+  font-weight: 700
+
+.archive-viewer__open
+  margin-left: auto
+  font-weight: 700
+
+.archive-viewer__stage
+  max-height: calc(100vh - 14rem)
+  overflow: auto
+  background: #e8f0ed
+  border: 1px solid $border
+  border-radius: 4px
+  cursor: zoom-in
+
+  img
+    display: block
     width: 100%
+    height: auto
 
-  input[type="file"]
-    position: absolute
-    inset: 0
-    width: 100%
-    height: 100%
-    opacity: 0
-    cursor: pointer
+  &.is-zoomed
+    cursor: zoom-out
 
-  &:focus-within label
-    outline: 3px solid #e09f24
-    outline-offset: 3px
+    img
+      width: auto
+      max-width: none
 
-.archive-button--big
-  min-height: 4rem
-  font-size: 1.15rem
+.archive-viewer__thumbs
+  display: flex
+  flex-wrap: wrap
+  gap: .5rem
+  margin: .6rem 0 0
 
-.archive-button--small
-  min-height: 2.75rem
-  padding: .4rem .9rem
+.archive-viewer__thumb
+  display: block
+  line-height: 0
+  border: 3px solid transparent
+  border-radius: 4px
 
-.archive-button--danger
-  color: $danger
-  border-color: $danger
+  img
+    width: 72px
+    height: 72px
+    object-fit: cover
+    border-radius: 2px
 
-.archive-hint,
-.archive-status
+  &[aria-current="true"]
+    border-color: $accent
+
+.archive-viewer__empty p
   margin: 0
   color: $muted
 
-.archive-status
-  min-height: 1.5rem
-  font-weight: 650
+@media print, screen and (min-width: 64em)
+  // The photo stays in view while the data next to it is scrolled.
+  .archive-layout__viewer
+    position: sticky
+    top: 1rem
+
+// ---- pages tab
 
 .archive-pages
   display: grid
   gap: .75rem
   margin: 0 0 1rem
 
-.archive-page
+.archive-page.callout
   display: flex
   gap: .9rem
-  padding: .75rem
-  background: #f8faf9
-  border: 1px solid $border
-  border-radius: .7rem
+  margin: 0
 
 .archive-page__preview
   flex: 0 0 6rem
@@ -378,7 +307,7 @@ a
   height: 6rem
   overflow: hidden
   background: #e8f0ed
-  border-radius: .5rem
+  border-radius: 4px
 
   a
     display: block
@@ -396,7 +325,7 @@ a
   flex: 1
 
 .archive-page__title
-  margin: 0 0 .4rem
+  margin: 0 0 .3rem
   font-weight: 750
 
 .archive-page__ocr
@@ -408,13 +337,27 @@ a
   color: $danger
   font-weight: 650
 
-.archive-page__actions
-  display: flex
-  flex-wrap: wrap
-  gap: .5rem
+// ---- text tab
 
-.archive-inline-form
+.archive-text
+  margin: 0 0 1rem
+
+  h6
+    margin: 0 0 .3rem
+
+.archive-text__body
+  max-height: 28rem
   margin: 0
+  padding: .75rem
+  overflow: auto
+  white-space: pre-wrap
+  overflow-wrap: anywhere
+  background: #f8faf9
+  border: 1px solid $border
+  border-radius: 4px
+  font-size: .9rem
+
+// ---- links tab
 
 .archive-linked
   display: flex
@@ -429,21 +372,11 @@ a
   font-weight: 700
   overflow-wrap: anywhere
 
-.archive-section h3
-  margin: 1rem 0 .5rem
-  font-size: 1rem
-
 .archive-search-form
-  display: grid
-  gap: .6rem
   margin: 1rem 0 .5rem
 
 .archive-choices
-  display: grid
-  gap: .5rem
   margin: .5rem 0 0
-  padding: 0
-  list-style: none
 
 .archive-choice
   display: flex
@@ -451,22 +384,21 @@ a
   align-items: center
   justify-content: space-between
   gap: .6rem
-  padding: .6rem .75rem
+  margin: 0 0 .5rem
+  padding: .5rem .75rem
   background: #f8faf9
   border: 1px solid $border
-  border-radius: .7rem
+  border-radius: 4px
 
 .archive-choice__text
   min-width: 0
   flex: 1 1 12rem
   overflow-wrap: anywhere
 
-.archive-link
-  font-weight: 700
+.archive-choice .button
+  margin: 0
 
-.archive-form
-  display: grid
-  gap: 1rem
+// ---- form
 
 .archive-field--error .archive-input
   border-color: $danger
@@ -476,89 +408,65 @@ a
   border-color: $warning
 
 .archive-field--suggested .archive-hint
-  margin-top: .2rem
+  margin-top: -.5rem
   color: $warning
   font-weight: 650
 
 .archive-error
-  margin: .2rem 0 0
+  margin: -.5rem 0 .75rem
   color: $danger
   font-weight: 650
 
-.archive-facts
-  display: grid
-  gap: .15rem
-  margin: 0
-
-  dt
-    margin-top: .6rem
-    color: $muted
-    font-size: .85rem
-    font-weight: 700
-
-  dd
-    margin: 0
-    overflow-wrap: anywhere
-
-.pagination-centered
-  margin: 1.25rem 0 0
-  text-align: center
-
-ul.pagination
-  display: flex
-  flex-wrap: wrap
-  justify-content: center
-  gap: .4rem
-  margin: 0
-  padding: 0
-  list-style: none
-
-  li a,
-  li.current a
-    display: inline-flex
-    min-width: 2.75rem
-    min-height: 2.75rem
-    align-items: center
-    justify-content: center
-    padding: 0 .6rem
-    color: $accent-dark
-    background: #fff
-    border: 1px solid $border
-    border-radius: .55rem
-    text-decoration: none
-
-  li.current a
-    color: #fff
-    background: $accent
-    border-color: $accent
-
-@media (min-width: 40rem)
-  .archive-filter-row
-    max-width: 28rem
-
-  .archive-card__thumb
-    flex-basis: 7rem
-    width: 7rem
-    height: 7rem
-
-.archive-card__deleted
-  margin: 0 0 .5rem
+.archive-facts th
+  width: 40%
   color: $muted
   font-size: .9rem
+  text-align: left
 
-.archive-history
-  display: grid
-  gap: .75rem
-  margin: 0
-  padding: 0
-  list-style: none
+// ---- upload
 
-.archive-history__head
-  margin: 0 0 .4rem
+.archive-picker
+  position: relative
+  margin: 0 0 .5rem
+
+  label
+    margin: 0
+
+  input[type="file"]
+    position: absolute
+    inset: 0
+    width: 100%
+    height: 100%
+    opacity: 0
+    cursor: pointer
+
+  &:focus-within label
+    outline: 3px solid #e09f24
+    outline-offset: 3px
+
+.archive-upload.is-dragover
+  background: #e6f4ee
+  border-color: $accent
+  outline: 2px dashed $accent
+
+// A mouse sees "Wybierz pliki" and the drag and drop hint, a finger sees "Zrób zdjęcie".
+.archive-for-touch
+  display: none
+
+@media (pointer: coarse)
+  .archive-for-touch
+    display: inline
+
+  p.archive-for-touch
+    display: block
+
+  .archive-for-mouse
+    display: none
+
+// ---- history
 
 .archive-history__changes
   margin: 0
-  padding-left: 1.1rem
 
 .archive-history__label
   font-weight: 650

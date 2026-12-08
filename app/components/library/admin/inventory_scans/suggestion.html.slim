@@ -1,4 +1,5 @@
-- content_for :title, 'Propozycja danych katalogowych - Inwentaryzacja'
+- manual = @suggestion.blank? && @errors.blank?
+- content_for :title, "#{manual ? 'Dane książki' : 'Propozycja danych katalogowych'} - Inwentaryzacja"
 - doc_types = [['Książka', 'book'], ['Przewodnik', 'guide'], ['Czasopismo', 'magazine']]
 - fields = { title: 'Tytuł polski', original_title: 'Tytuł oryginalny', publisher: 'Wydawnictwo', edition_info: 'Informacja o wydaniu', doc_type: 'Rodzaj', region: 'Półka (tylko przewodniki)', year: 'Rok wydania', description: 'Opis' }
 - choice_fields = { disciplines: ['Dyscypliny', Library::Catalog::DISCIPLINES], countries: ['Kraje', Library::Catalog::COUNTRIES], tag_ids: ['Tagi', @tags.map { |tag| [tag.name, tag.id] }] }
@@ -6,9 +7,10 @@
 
 
 header.library-page-header
-  h1 Propozycja danych katalogowych
+  h1= manual ? 'Dane książki' : 'Propozycja danych katalogowych'
   p= "##{@item.item_id} · #{@item.title}"
-  p Sprawdź i popraw propozycję przed zapisaniem. Oznaczyliśmy pola różniące się od bieżących danych.
+  - unless manual
+    p Sprawdź i popraw propozycję przed zapisaniem. Oznaczyliśmy pola różniące się od bieżących danych.
 
 - if @errors.present?
   .library-errors role="alert"
@@ -18,7 +20,7 @@ header.library-page-header
         li= error
 
 section.library-card aria-labelledby="suggestion-edit-heading"
-  h2#suggestion-edit-heading.library-card__title Dane do zapisania
+  h2#suggestion-edit-heading.library-card__title= manual ? 'Dane' : 'Dane do zapisania'
   = form_with scope: :item, url: save_suggestion_admin_inventory_item_scans_path(@inventory, @item.id), method: :patch, local: true, class: 'library-form library-form--two-columns' do |form|
     - fields.each do |field, label|
       - current = field == :year ? @item.publishment_at&.year : (field == :region ? @item.region_id : @item.public_send(field))

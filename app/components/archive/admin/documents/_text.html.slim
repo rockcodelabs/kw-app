@@ -1,0 +1,24 @@
+/ What the local OCR read from each photo page: to read next to the photo, to check a suggestion or to copy from.
+/ Shown to whoever may open the document (the text is as private as the photo). locals: document
+- presenter = Archive::DocumentPresenter.new(document)
+
+section#document-text.archive-section
+  h5 Tekst odczytany ze zdjęć
+  - photos = presenter.photo_pages
+  - if photos.empty?
+    p.archive-muted Brak zdjęć, więc nie ma tekstu do odczytania.
+  - else
+    - photos.each do |page|
+      - number = presenter.page_number(page)
+      article.archive-text id="page-text-#{page.id}"
+        h6
+          = "Strona #{number} "
+          span.archive-page__ocr class="archive-page__ocr--#{page.ocr_status}" = page.ocr_label
+        - if page.ocr_done? && page.ocr_text.to_s.strip.present?
+          pre.archive-text__body = page.ocr_text
+        - elsif page.ocr_done?
+          p.archive-muted Na tej stronie nie znaleziono tekstu.
+        - elsif page.ocr_pending?
+          p.archive-muted Tekst jest jeszcze czytany. Odśwież ekran za chwilę.
+        - else
+          p.archive-muted Nie udało się odczytać tekstu tej strony.

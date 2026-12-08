@@ -2,14 +2,14 @@
 - hidden_text = panel.hidden_contracts_text
 - results = panel.contract_results
 
-section#document-contracts.archive-card.archive-section
-  h2 Rozliczenia
+section#document-contracts.archive-section
+  h5 Rozliczenia
 
   - if linked.empty? && hidden_text.nil?
     p.archive-muted Brak powiązanych rozliczeń.
 
   - if linked.any?
-    ul.archive-choices
+    ul.archive-choices.no-bullet
       - linked.each do |contract|
         li.archive-choice
           span.archive-choice__text
@@ -20,7 +20,7 @@ section#document-contracts.archive-card.archive-section
               br
               span.archive-muted = contract.contractor.name
           - if editable
-            = button_to 'Odepnij', archive_document_contract_link_path(document, contract), method: :delete, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Odepnij rozliczenie #{Archive::ContractLabel.call(contract)}"
+            = button_to 'Odepnij', archive_document_contract_link_path(document, contract), method: :delete, class: 'button small secondary hollow', form_class: 'archive-inline-form', 'aria-label': "Odepnij rozliczenie #{Archive::ContractLabel.call(contract)}"
 
   - if hidden_text
     p.archive-muted = hidden_text
@@ -28,14 +28,15 @@ section#document-contracts.archive-card.archive-section
   - if editable
     - if panel.contracts_pickable?
       = form_with url: archive_document_path(document), method: :get, class: 'archive-search-form' do
-        .archive-field
-          label for="find_contract" Szukaj rozliczenia
-          = search_field_tag :find_contract, panel.find_contract, id: 'find_contract', class: 'archive-input', placeholder: 'Numer (np. 12/2026), tytuł lub kontrahent', autocomplete: 'off'
-        = submit_tag 'Szukaj', name: nil, class: 'archive-button'
+        label for="find_contract" Szukaj rozliczenia
+        .input-group
+          = search_field_tag :find_contract, panel.find_contract, id: 'find_contract', class: 'input-group-field archive-input', placeholder: 'Numer (np. 12/2026), tytuł lub kontrahent', autocomplete: 'off'
+          .input-group-button
+            = submit_tag 'Szukaj', name: nil, class: 'button'
 
       - if panel.find_contract.present?
         - if results.any?
-          ul.archive-choices
+          ul.archive-choices.no-bullet
             - results.each do |contract|
               li.archive-choice
                 span.archive-choice__text
@@ -45,7 +46,7 @@ section#document-contracts.archive-card.archive-section
                   - if contract.contractor
                     br
                     span.archive-muted = contract.contractor.name
-                = button_to 'Powiąż', archive_document_contract_link_path(document, contract), method: :put, class: 'archive-button archive-button--small archive-button--primary', form_class: 'archive-inline-form', 'aria-label': "Powiąż rozliczenie #{Archive::ContractLabel.call(contract)}"
+                = button_to 'Powiąż', archive_document_contract_link_path(document, contract), method: :put, class: 'button small', form_class: 'archive-inline-form', 'aria-label': "Powiąż rozliczenie #{Archive::ContractLabel.call(contract)}"
         - else
           p.archive-muted Nic nie znaleziono.
     - else

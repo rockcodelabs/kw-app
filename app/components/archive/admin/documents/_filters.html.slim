@@ -1,28 +1,27 @@
 = form_with url: archive_documents_path, method: :get, class: 'archive-filters', id: 'archive-filters' do
-  .archive-field
-    = label_tag :q, 'Szukaj'
-    = search_field_tag :q, filters[:q], placeholder: 'Tytuł, nazwa, autor, numer…', autocomplete: 'off', class: 'archive-input'
-
-  .archive-filter-row
-    .archive-field
+  .row.expanded
+    .large-5.columns.archive-filters__search
+      = label_tag :q, 'Szukaj'
+      = search_field_tag :q, filters[:q], placeholder: 'Tytuł, nazwa, autor, numer…', autocomplete: 'off', class: 'archive-input'
+    .large-2.medium-6.columns
       = label_tag :kind, 'Rodzaj'
       = select_tag :kind, options_for_select([['Wszystkie', ''], ['Umowy', 'agreement'], ['Pisma', 'letter']], filters[:kind]), class: 'archive-input'
-    .archive-field
+    .large-2.medium-6.columns
       = label_tag :year, 'Rok'
       = select_tag :year, options_for_select([['Wszystkie lata', '']] + years.map { |year| [year, year] }, filters[:year].to_s), class: 'archive-input'
+    .large-3.columns.archive-checkbox
+      = check_box_tag :unlinked, '1', %w[1 true on yes].include?(filters[:unlinked].to_s.downcase)
+      = label_tag :unlinked, 'Bez powiązania (bez kontrahenta i członka)'
 
-  .archive-checkbox
-    = check_box_tag :unlinked, '1', %w[1 true on yes].include?(filters[:unlinked].to_s.downcase)
-    = label_tag :unlinked, 'Bez powiązania (bez kontrahenta i członka)'
-
-  - if contractor
-    = hidden_field_tag :contractor_id, contractor.id
-    p.archive-chip Kontrahent: #{contractor.name}
-  - if member
-    = hidden_field_tag :user_id, member.id
-    p.archive-chip Członek: #{member.first_name} #{member.last_name}
-
-  .archive-actions
-    = submit_tag 'Szukaj', name: nil, class: 'archive-button archive-button--primary'
-    - if filtered
-      = link_to 'Wyczyść filtry', archive_documents_path, class: 'archive-button'
+  .row.expanded
+    .large-8.columns
+      - if contractor
+        = hidden_field_tag :contractor_id, contractor.id
+        span.label.primary.archive-chip Kontrahent: #{contractor.name}
+      - if member
+        = hidden_field_tag :user_id, member.id
+        span.label.primary.archive-chip Członek: #{member.first_name} #{member.last_name}
+    .large-4.columns.archive-filters__actions.text-right
+      - if filtered
+        = link_to 'Wyczyść filtry', archive_documents_path, class: 'button secondary hollow'
+      = submit_tag 'Szukaj', name: nil, class: 'button'

@@ -18,6 +18,26 @@ RSpec.describe 'Library member show page', type: :request do
                              file: double('file', path: "library/attachments/1/#{name}"))
   end
 
+  describe 'catalog fields' do
+    it 'shows the original title, publisher, edition and guide types' do
+      item = create(:library_item, :guide, original_title: 'High Tatras', publisher: 'Explo',
+                                           edition_info: 'Kraków 2020', disciplines: %w[trekkingowy skiturowy])
+
+      get ksiazka_path(item.slug)
+
+      expect(html.text).to include('High Tatras', 'Wydawnictwo: Explo', 'Wydanie: Kraków 2020',
+                                   'Rodzaj przewodnika: trekkingowy, skiturowy')
+    end
+
+    it 'hides the rows of empty fields' do
+      item = create(:library_item)
+
+      get ksiazka_path(item.slug)
+
+      expect(html.text).not_to include('Wydawnictwo:', 'Wydanie:', 'Rodzaj przewodnika:')
+    end
+  end
+
   describe 'country' do
     it 'shows each country with its flag and name' do
       item = create(:library_item, countries: %w[Polska Słowacja])

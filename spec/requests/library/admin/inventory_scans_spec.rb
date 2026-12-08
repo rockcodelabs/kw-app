@@ -64,6 +64,35 @@ RSpec.describe 'Library inventory scans administration', type: :request do
     end
   end
 
+  describe 'GET edit (catalog fields without AI)' do
+    it 'shows the current values to edit by hand' do
+      item.update!(original_title: 'High Tatras', publisher: 'Explo')
+
+      get edit_admin_inventory_item_scans_path(inventory, item.id)
+
+      html = Nokogiri::HTML(response.body)
+      expect(response).to have_http_status(:ok)
+      expect(html.at_css('h1').text).to eq('Dane książki')
+      expect(html.at_css('#item_original_title')['value']).to eq('High Tatras')
+      expect(html.at_css('#item_publisher')['value']).to eq('Explo')
+      expect(html.text).not_to include('Różni się od bieżącej wartości')
+    end
+
+    it 'is linked from the book screen' do
+      get lookup_admin_inventory_path(inventory, number: item.item_id)
+
+      expect(response.body).to include(edit_admin_inventory_item_scans_path(inventory, item.id))
+    end
+
+    it 'is forbidden without the library role' do
+      sign_in create(:user)
+
+      get edit_admin_inventory_item_scans_path(inventory, item.id)
+
+      expect(response).to redirect_to(root_path)
+    end
+  end
+
   describe 'catalog metadata suggestions' do
     let(:suggest_path) { suggest_admin_inventory_item_scans_path(inventory, item.id) }
     let(:save_suggestion_path) { save_suggestion_admin_inventory_item_scans_path(inventory, item.id) }

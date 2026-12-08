@@ -32,6 +32,11 @@ module Library
         mutate(:move, direction: params[:direction])
       end
 
+      # The catalog fields form without any AI suggestion: the current values to edit by hand.
+      def edit
+        render_suggestion({})
+      end
+
       def suggest
         options = { item: @item, scan_ids: params[:scan_ids] }
         options[:from_title] = true if params[:from_title] == '1'

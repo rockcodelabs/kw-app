@@ -1,10 +1,12 @@
+/ One field of the form. `wide` fields take the whole row, the others share it. locals: label, name, wide (optional)
 - error = field_error(name)
 - suggested = suggested_field?(name)
+- width = local_assigns[:wide] ? 'medium-12 archive-field--wide' : 'medium-6'
 
-.archive-field class=[('archive-field--error' if error), ('archive-field--suggested' if suggested)]
+.archive-field.columns class=[width, ('archive-field--error' if error), ('archive-field--suggested' if suggested)]
   label for="document_#{name}" = label
   = yield
   - if suggested
     p.archive-hint id="suggested_#{name}" = [suggestion_label, (previous_field_text(name) ? "Było: #{previous_field_text(name)}" : nil)].compact.join(' ')
   - if error
-    p.archive-error id="error_#{name}" role="alert" = error
+    p.archive-error.form-error.is-visible id="error_#{name}" role="alert" = error

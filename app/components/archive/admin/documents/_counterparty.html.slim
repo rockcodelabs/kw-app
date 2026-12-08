@@ -3,30 +3,31 @@
 - suggestions = panel.suggestions
 - results = panel.party_results
 
-section#document-counterparty.archive-card.archive-section
-  h2 Kontrahent lub członek
+section#document-counterparty.archive-section
+  h5 Kontrahent lub członek
 
   - if document.contractor || document.member
     .archive-linked
       p.archive-linked__name
-        span.archive-badge = linked_kind
+        span.label.secondary.archive-badge = linked_kind
         = ' '
         = presenter.counterparty_label
       - if editable
-        = button_to 'Odepnij', archive_document_counterparty_path(document), method: :delete, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Odepnij: #{presenter.counterparty_label}"
+        = button_to 'Odepnij', archive_document_counterparty_path(document), method: :delete, class: 'button small secondary hollow', form_class: 'archive-inline-form', 'aria-label': "Odepnij: #{presenter.counterparty_label}"
   - else
     p.archive-muted Brak powiązania
 
   - if editable
     - if suggestions.values.any?(&:any?)
-      h3 Podpowiedzi dla: #{document.counterparty_name}
+      h6 Podpowiedzi dla: #{document.counterparty_name}
       = render 'archive/admin/documents/party_choices', document: document, choices: suggestions
 
     = form_with url: archive_document_path(document), method: :get, class: 'archive-search-form' do
-      .archive-field
-        label for="find_party" Szukaj kontrahenta lub członka
-        = search_field_tag :find_party, panel.find_party, id: 'find_party', class: 'archive-input', placeholder: 'Nazwa, nazwisko lub NIP', autocomplete: 'off'
-      = submit_tag 'Szukaj', name: nil, class: 'archive-button'
+      label for="find_party" Szukaj kontrahenta lub członka
+      .input-group
+        = search_field_tag :find_party, panel.find_party, id: 'find_party', class: 'input-group-field archive-input', placeholder: 'Nazwa, nazwisko lub NIP', autocomplete: 'off'
+        .input-group-button
+          = submit_tag 'Szukaj', name: nil, class: 'button'
 
     - if panel.find_party.present?
       - if results.values.any?(&:any?)

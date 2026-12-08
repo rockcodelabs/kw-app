@@ -254,7 +254,9 @@ RSpec.describe 'Archive::Admin::DocumentsController add and edit', type: :reques
         it 'never links a stored file directly' do
           expect(response.body).not_to include('storage.waw.cloud.ovh.net')
           expect(response.body).not_to include('tmp/test_uploads')
-          expect(response.body).not_to include('.jpg')
+          stored_names = Archive::PageRecord.pluck(:file)
+        expect(stored_names).not_to be_empty
+        stored_names.each { |name| expect(response.body).not_to include(name) }
         end
 
         it 'offers move up and down where they make sense: not up for the first page, not down for the last' do

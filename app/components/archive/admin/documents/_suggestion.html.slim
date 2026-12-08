@@ -1,26 +1,26 @@
 - presenter = Archive::DocumentPresenter.new(document)
 - state = presenter.ocr_state
 
-section#document-suggestion.archive-card.archive-section
-  h2 Podpowiedź z tekstu
+section#document-suggestion.callout.secondary.archive-section
+  h5 Podpowiedź z tekstu
 
   - case state
   - when :ready
     p.archive-muted Tekst ze zdjęć jest odczytany. Podpowiemy rodzaj, tytuł, datę, numer i nazwę strony. Nic się nie zapisze, dopóki tego nie potwierdzisz.
-    = link_to 'Podpowiedz', archive_document_suggestion_path(document), class: 'archive-button archive-button--primary archive-button--big'
+    = link_to 'Podpowiedz', archive_document_suggestion_path(document), class: 'button archive-button--primary'
   - when :pending
     p.archive-muted Strony są jeszcze czytane. Odśwież ekran za chwilę.
-    = link_to 'Odśwież', archive_document_path(document), class: 'archive-button'
+    = link_to 'Odśwież', archive_document_path(document), class: 'button secondary hollow'
   - when :empty
     p.archive-muted Nie udało się odczytać tekstu ze zdjęć. Uzupełnij dane ręcznie.
   - else
     p.archive-muted Dodaj zdjęcie dokumentu, aby podpowiedzieć dane z jego tekstu.
 
   - if Archive::VisionClient.configured?
-    h3 Podpowiedź AI (OpenAI)
+    h6 Podpowiedź AI (OpenAI)
     p.archive-muted Zdjęcia pierwszych dwóch stron zostaną wysłane do zewnętrznej usługi OpenAI, która podpowie też autora. Użyj tylko wtedy, gdy dokument może opuścić nasz serwer. Nic się nie zapisze, dopóki tego nie potwierdzisz.
     - if presenter.cover_page
-      = button_to 'Podpowiedz z AI (OpenAI)', archive_document_ai_suggestion_path(document), method: :post, class: 'archive-button archive-button--big', form: { class: 'archive-inline-form', data: { confirm: 'Zdjęcia pierwszych dwóch stron zostaną wysłane do usługi OpenAI poza naszym serwerem. Kontynuować?' } }
+      = button_to 'Podpowiedz z AI (OpenAI)', archive_document_ai_suggestion_path(document), method: :post, class: 'button hollow', form: { class: 'archive-inline-form', data: { confirm: 'Zdjęcia pierwszych dwóch stron zostaną wysłane do usługi OpenAI poza naszym serwerem. Kontynuować?' } }
     - else
-      button.archive-button.archive-button--big type="button" disabled=true Podpowiedz z AI (OpenAI)
+      button.button.hollow type="button" disabled=true Podpowiedz z AI (OpenAI)
       p.archive-muted Dodaj zdjęcia dokumentu, aby użyć podpowiedzi AI.

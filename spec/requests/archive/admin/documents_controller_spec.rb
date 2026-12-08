@@ -125,7 +125,9 @@ RSpec.describe 'Archive::Admin::DocumentsController', type: :request do
 
         expect(response.body).not_to include('storage.waw.cloud.ovh.net')
         expect(response.body).not_to include('tmp/test_uploads')
-        expect(response.body).not_to include('.jpg')
+        stored_names = Archive::PageRecord.pluck(:file)
+        expect(stored_names).not_to be_empty
+        stored_names.each { |name| expect(response.body).not_to include(name) }
       end
 
       it 'shows a PDF-only document without a thumbnail, with its page count' do
@@ -301,11 +303,11 @@ RSpec.describe 'Archive::Admin::DocumentsController', type: :request do
       it 'shows 20 documents on the first page and the rest on the second' do
         get archive_documents_path
 
-        expect(response.body.scan('class="archive-card"').size).to eq(20)
+        expect(Nokogiri::HTML(response.body).css('tr.archive-row').size).to eq(20)
 
         get archive_documents_path, params: { page: 2 }
 
-        expect(response.body.scan('class="archive-card"').size).to eq(3)
+        expect(Nokogiri::HTML(response.body).css('tr.archive-row').size).to eq(3)
       end
 
       it 'keeps the search and filters in the page links' do
@@ -319,7 +321,7 @@ RSpec.describe 'Archive::Admin::DocumentsController', type: :request do
         get archive_documents_path, params: { page: 'abc' }
 
         expect(response).to have_http_status(:ok)
-        expect(response.body.scan('class="archive-card"').size).to eq(20)
+        expect(Nokogiri::HTML(response.body).css('tr.archive-row').size).to eq(20)
       end
     end
 

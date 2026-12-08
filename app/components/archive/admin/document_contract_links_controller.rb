@@ -9,7 +9,6 @@ module Archive
     class DocumentContractLinksController < ::Admin::BaseController
       include FailureMessages
 
-      layout 'archive'
       append_view_path 'app/components'
 
       before_action :authenticate_user!

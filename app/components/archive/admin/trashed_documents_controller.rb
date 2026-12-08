@@ -10,7 +10,6 @@ module Archive
 
       PER_PAGE = 20
 
-      layout 'archive'
       append_view_path 'app/components'
 
       before_action :authenticate_user!

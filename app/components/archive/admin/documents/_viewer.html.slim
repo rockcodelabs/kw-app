@@ -1,0 +1,34 @@
+/ The big photo of the document next to its data (a wide screen only: on a phone the pages tab has the small photos).
+/ Click a thumbnail, or use the buttons or the arrow keys, to change the page; click the photo to zoom.
+/ Read-only: it is also shown on the suggestion pages, where it must hold no buttons that change anything.
+/ locals: document
+- presenter = Archive::DocumentPresenter.new(document)
+- photos = presenter.photo_pages
+- first = photos.first
+
+section#document-viewer.archive-viewer.show-for-large aria-label="Zdjęcia dokumentu"
+  - if first.nil?
+    .callout.archive-viewer__empty
+      p Brak zdjęcia. Dodaj stronę w zakładce "Strony".
+  - else
+    - big = archive_document_page_file_path(document, first)
+    - thumb = archive_document_page_file_path(document, first, version: 'thumb')
+    .archive-viewer__bar
+      - if photos.size > 1
+        button.button.small.secondary.hollow type="button" data-viewer-prev=true aria-label="Poprzednia strona" ‹ Poprzednia
+      span.archive-viewer__label data-viewer-label=true aria-live="polite" = "Strona 1 z #{photos.size}"
+      - if photos.size > 1
+        button.button.small.secondary.hollow type="button" data-viewer-next=true aria-label="Następna strona" Następna ›
+      = link_to 'Otwórz w nowej karcie', big, target: '_blank', rel: 'noopener', class: 'archive-viewer__open', data: { viewer_open: true }
+
+    .archive-viewer__stage data-viewer-stage=true title="Kliknij, aby powiększyć"
+      picture
+        source media="(min-width: 64rem)" srcset=big
+        img src=thumb alt="Strona 1" data-viewer-image=true
+
+    .archive-viewer__thumbs
+      - photos.each_with_index do |page, index|
+        - page_big = archive_document_page_file_path(document, page)
+        - page_thumb = archive_document_page_file_path(document, page, version: 'thumb')
+        = link_to page_big, class: 'archive-viewer__thumb', 'aria-label': "Pokaż stronę #{index + 1}", 'aria-current': (index.zero? ? 'true' : nil), data: { viewer_page: index + 1, viewer_thumb: page_thumb } do
+          = image_tag page_thumb, alt: "Strona #{index + 1}", loading: 'lazy', width: 90, height: 90

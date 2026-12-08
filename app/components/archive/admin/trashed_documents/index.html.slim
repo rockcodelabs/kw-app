@@ -1,18 +1,24 @@
 - content_for :title, 'Usunięte - Archiwum KW Kraków'
+= render 'archive/admin/shared/assets'
 
-p= link_to '← Archiwum', archive_documents_path, class: 'archive-back'
+.row.expanded
+  .large-8.columns
+    h3 Usunięte dokumenty
+    p.archive-muted Dokumenty w koszu można przywrócić. Usunięcie na stałe kasuje też zdjęcia i nie można go cofnąć.
+  .large-4.columns
+    .text-right
+      = link_to '← Archiwum', archive_documents_path, class: 'button secondary hollow'
 
-header.archive-page-header
-  h1 Usunięte dokumenty
-  p Dokumenty w koszu można przywrócić. Usunięcie na stałe kasuje też zdjęcia i nie można go cofnąć.
+.row.expanded
+  .large-12.columns
+    p.archive-count role="status" W koszu: #{@documents.total_count}
 
-p.archive-count role="status" W koszu: #{@documents.total_count}
+    - if @documents.empty?
+      .callout.archive-card--empty
+        p Kosz jest pusty.
+    - else
+      = render 'archive/admin/documents/table', documents: @documents, trashed: true
 
-- if @documents.empty?
-  .archive-card.archive-card--empty
-    p Kosz jest pusty.
-- else
-  .archive-list
-    = render partial: 'archive/admin/documents/document', collection: @documents, as: :document, locals: { trashed: true }
-
-  = paginate @documents
+.row.expanded
+  .large-12.columns
+    = paginate @documents

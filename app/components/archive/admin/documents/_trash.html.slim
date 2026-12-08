@@ -1,11 +1,11 @@
-section#document-trash.archive-card.archive-section
+section#document-trash.callout.alert.archive-section
   - if document.trashed?
-    h2 Dokument w koszu
+    h5 Dokument w koszu
     p.archive-muted Przywróć go albo usuń na stałe razem ze zdjęciami (tego nie można cofnąć).
     .archive-actions
-      = button_to 'Przywróć', archive_trashed_document_path(document), method: :patch, class: 'archive-button archive-button--primary', form_class: 'archive-inline-form'
-      = button_to 'Usuń na stałe', archive_trashed_document_path(document), method: :delete, class: 'archive-button archive-button--danger', form: { class: 'archive-inline-form', data: { confirm: 'Usunąć dokument na stałe? Skasuje też zdjęcia i nie można tego cofnąć.' } }
+      = button_to 'Przywróć', archive_trashed_document_path(document), method: :patch, class: 'button', form_class: 'archive-inline-form'
+      = button_to 'Usuń na stałe', archive_trashed_document_path(document), method: :delete, class: 'button alert', form: { class: 'archive-inline-form', data: { confirm: 'Usunąć dokument na stałe? Skasuje też zdjęcia i nie można tego cofnąć.' } }
   - else
-    h2 Usuwanie
+    h5 Usuwanie
     p.archive-muted Dokument trafi do kosza. Można go stamtąd przywrócić.
-    = button_to 'Przenieś do kosza', archive_document_path(document), method: :delete, class: 'archive-button archive-button--danger', form: { class: 'archive-inline-form', data: { confirm: 'Przenieść dokument do kosza?' } }
+    = button_to 'Przenieś do kosza', archive_document_path(document), method: :delete, class: 'button alert hollow', form: { class: 'archive-inline-form', data: { confirm: 'Przenieść dokument do kosza?' } }

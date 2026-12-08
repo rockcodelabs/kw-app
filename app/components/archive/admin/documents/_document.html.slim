@@ -1,38 +1,36 @@
+/ One row of the documents table. locals: document, trashed
 - presenter = Archive::DocumentPresenter.new(document)
 - cover = presenter.cover_page
 
-article.archive-card
-  .archive-card__thumb
-    - if cover
-      = image_tag archive_document_page_file_path(document, cover, version: 'thumb'), alt: 'Pierwsza strona dokumentu', loading: 'lazy', width: 88, height: 88
-    - else
-      span.archive-card__placeholder aria-hidden="true" = presenter.first_page ? 'PDF' : 'Brak skanu'
-
-  .archive-card__body
-    h2.archive-card__title
-      = link_to presenter.title_text, archive_document_path(document), class: 'archive-card__link'
-
-    p.archive-card__meta
-      span.archive-badge = presenter.kind_label
-      - if presenter.date_text
-        span.archive-card__date = presenter.date_text
-
+tr.archive-row
+  td.archive-table__thumb.text-center
+    = link_to archive_document_path(document), 'aria-label': "Otwórz: #{presenter.title_text}" do
+      - if cover
+        = image_tag archive_document_page_file_path(document, cover, version: 'thumb'), alt: 'Pierwsza strona dokumentu', loading: 'lazy', width: 64, height: 64
+      - else
+        span.archive-card__placeholder = presenter.first_page ? 'PDF' : 'Brak skanu'
+  td.archive-table__date.text-left = presenter.date_text || '—'
+  td.archive-table__title.text-left
+    = link_to presenter.title_text, archive_document_path(document), class: 'archive-card__title archive-card__link'
+    br
+    span.label.secondary.archive-badge = presenter.kind_label
+  td.archive-table__party.text-left
     - if presenter.counterparty_label
-      p.archive-card__counterparty
+      span.archive-card__counterparty
         = presenter.counterparty_label
         - if presenter.counterparty_source == :hint
           span.archive-muted = ' (z dokumentu)'
     - if presenter.unlinked?
-      p
-        span.archive-badge.archive-badge--warning Bez powiązania
-
+      - if presenter.counterparty_label
+        br
+      span.label.warning.archive-badge.archive-badge--warning Bez powiązania
+  td.archive-table__numbers.text-left
     - if presenter.numbers.any?
-      p.archive-card__numbers = presenter.numbers.join(' · ')
-
-    p.archive-card__pages = presenter.page_count_text
-
-    - if local_assigns[:trashed]
-      p.archive-card__deleted Usunięto: #{document.deleted_at.in_time_zone.strftime('%d.%m.%Y %H:%M')}
+      span.archive-card__numbers = presenter.numbers.join(' · ')
+  td.archive-table__pages.archive-card__pages.text-left = presenter.page_count_text
+  - if trashed
+    td.archive-table__deleted.text-left
+      span.archive-card__deleted Usunięto: #{document.deleted_at.in_time_zone.strftime('%d.%m.%Y %H:%M')}
       .archive-page__actions
-        = button_to 'Przywróć', archive_trashed_document_path(document), method: :patch, class: 'archive-button archive-button--small archive-button--primary', form_class: 'archive-inline-form', 'aria-label': "Przywróć: #{presenter.title_text}"
-        = button_to 'Usuń na stałe', archive_trashed_document_path(document), method: :delete, class: 'archive-button archive-button--small archive-button--danger', form: { class: 'archive-inline-form', data: { confirm: "Usunąć na stałe: #{presenter.title_text}? Skasuje też zdjęcia i nie można tego cofnąć." } }, 'aria-label': "Usuń na stałe: #{presenter.title_text}"
+        = button_to 'Przywróć', archive_trashed_document_path(document), method: :patch, class: 'button small', form_class: 'archive-inline-form', 'aria-label': "Przywróć: #{presenter.title_text}"
+        = button_to 'Usuń na stałe', archive_trashed_document_path(document), method: :delete, class: 'button small alert hollow', form: { class: 'archive-inline-form', data: { confirm: "Usunąć na stałe: #{presenter.title_text}? Skasuje też zdjęcia i nie można tego cofnąć." } }, 'aria-label': "Usuń na stałe: #{presenter.title_text}"

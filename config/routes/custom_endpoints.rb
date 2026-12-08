@@ -92,6 +92,7 @@ scope module: 'library' do
         resource :year, only: :update, controller: :item_years
         resources :scans, only: %i[create update destroy], controller: :inventory_scans do
           get :show, on: :collection, path: '', as: ''
+          get :edit, on: :collection
           post :suggest, on: :collection
           patch :save_suggestion, on: :collection
           patch :move, on: :member

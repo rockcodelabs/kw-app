@@ -12,7 +12,6 @@ module Archive
       FIELDS = DocumentsController::FIELDS
       NO_CHOICES = { contractors: [], members: [] }.freeze
 
-      layout 'archive'
       append_view_path 'app/components'
 
       before_action :authenticate_user!

@@ -8,6 +8,10 @@ servers:
       - 51.255.38.227
     options:
       memory: 640m
+    env:
+      secret:
+        # The archive's "Podpowiedz z AI" button (Archive::VisionClient); the button is hidden when this is not set.
+        - OPENAI_API_KEY
   job:
     hosts:
       - 51.255.38.227

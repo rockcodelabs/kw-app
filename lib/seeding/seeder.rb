@@ -1,4 +1,4 @@
-require './spec/factories'
+require_relative 'factories'
 
 module Seeding
   class Seeder

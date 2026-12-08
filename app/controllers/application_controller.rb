@@ -24,6 +24,7 @@ class ApplicationController < ActionController::Base
       format.xlsx { redirect_back(fallback_location: main_app.root_path, alert: exception.message) }
       format.html { redirect_back(fallback_location: main_app.root_path, alert: exception.message) }
       format.js   { head :forbidden, content_type: 'text/html' }
+      format.csv  { head :forbidden }
     end
   end
 

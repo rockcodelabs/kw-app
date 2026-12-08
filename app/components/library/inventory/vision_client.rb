@@ -73,7 +73,7 @@ module Library
       def payload(images, tags, regions, item_text)
         catalog = {
           disciplines: Catalog::DISCIPLINES,
-          countries: Catalog::COUNTRIES,
+          countries: Catalog.countries,
           regions: regions.map { |region| region.slice(:name, :countries) },
           tags: tags.map { |tag| tag.slice(:id, :name) }
         }

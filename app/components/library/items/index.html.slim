@@ -1,123 +1,121 @@
-.column
+- current = @query.to_params
+- type_names = { 'book' => 'Książki', 'guide' => 'Przewodniki', 'magazine' => 'Czasopisma' }
+- sorts = { 'newest' => 'Najnowsze', 'title' => 'Tytuł A-Z', 'year' => 'Rok wydania' }
+- sorts = { 'relevance' => 'Trafność' }.merge(sorts) if @query.text?
+- shelf_label = @region_options.map(&:first).find { |region| region.id == @query.shelf }&.label
+- tag_name = @tag_options.find { |tag| tag.id == @query.tag }&.name
+- chips = []
+- chips << ['Kraj: ' + @query.country, :country] if @query.country
+- chips << [shelf_label || 'Półka', :shelf] if @query.shelf
+- chips << ['Tag: ' + (tag_name || ''), :tag] if @query.tag
+- chips << [(@query.reading_room ? 'Tylko czytelnia' : 'Do wypożyczenia'), :reading_room] unless @query.reading_room.nil?
+- chips << ['Dostępne teraz', :available] if @query.available
+
+.column.library-index
   .row
     .large-4.columns
-      .text-left
-        h4 Biblioteka
-    .large-8.columns
-      .text-right
-        - if can? :create, Library::ItemRecord
-          =link_to 'Aktualne wypożyczenia', biblioteka_wypozyczenia_path, class: 'button success'
-          =link_to 'Dodaj egzemplarz', new_library_item_path, class: 'button'
-          =link_to 'Dodaj autora', new_library_author_path, class: 'button'
-          =link_to 'Dodaj tagi', admin_tags_path, class: 'button'
+      h4 Biblioteka
+    .large-8.columns.text-right
+      - if can? :create, Library::ItemRecord
+        =link_to 'Aktualne wypożyczenia', biblioteka_wypozyczenia_path, class: 'button success'
+        =link_to 'Dodaj egzemplarz', new_library_item_path, class: 'button'
+        =link_to 'Dodaj autora', new_library_author_path, class: 'button'
+        =link_to 'Dodaj tagi', admin_tags_path, class: 'button'
+      =link_to 'Regulamin', '/biblioteka/regulamin', class: 'button alert'
 
-  .row
-    .large-12.columns
-      .callout
-        = search_form_for @q, url: library_items_path, class: 'js-send-on-enter' do |f|
-          .row
-            .large-2.columns
-              = f.label :item_id_eq, 'Numer egzemplarza'
-              = f.search_field :item_id_eq
-            .large-3.columns
-              = f.label :title_or_original_title_or_publisher_or_description_cont, 'Tytuł, wydawnictwo, opis'
-              = f.search_field :title_or_original_title_or_publisher_or_description_cont
-            .large-2.columns
-              = f.label :authors_name_cont, 'Autor'
-              = f.search_field :authors_name_cont
-            .large-2.columns
-              = label_tag 'q_with_country', 'Kraj'
-              = select_tag 'q[with_country]', options_for_select(@country_options.map { |name, count| [Library::CountryFlag.option_label(name, count), name] }, params.dig(:q, :with_country)), include_blank: 'Wszystkie kraje', id: 'q_with_country'
-            .large-3.columns
-              = label_tag 'q_with_region', 'Półka'
-              = select_tag 'q[with_region]', options_for_select(@region_options.map { |region, count| ["#{region.label} (#{count})", region.id] }, params.dig(:q, :with_region)), include_blank: 'Wszystkie półki', id: 'q_with_region'
-          .row
-            .large-2.large-offset-8.columns
-              = link_to 'Regulamin', '/biblioteka/regulamin', class: 'button expanded alert'
-            .large-2.columns
-              = f.submit 'Szukaj', class: 'button expanded'
+  = form_tag library_items_path, method: :get, class: 'library-search' do
+    - %i[type sort].each do |key|
+      - if current[key]
+        = hidden_field_tag key, current[key], id: nil
+    .input-group
+      = search_field_tag :q, @query.text, placeholder: 'Tytuł, autor, numer, kraj...', class: 'input-group-field', 'aria-label': 'Szukaj w bibliotece', autocomplete: 'off', enterkeyhint: 'search'
+      .input-group-button
+        = submit_tag 'Szukaj', name: nil, class: 'button'
 
-  .row
-    .large-12.columns
-      table.stack
-        thead
-          tr
-            th width='80px'
-            th width='110px' Typ
-            th width='90px'
-              = sort_link(@q, :item_id, 'Numer', default_order: :desc)
-            th
-              = sort_link(@q, :title, 'Tytuł', default_order: :desc)
-            th Autorzy
-            th width='30px'
-              = sort_link(@q, :reading_room, 'Czytelnia?', default_order: :desc)
-            th width='40px' W klubie?
-            th width='30px'
-              = sort_link(@q, :publishment_at, 'Rok Wydania', default_order: :desc)
-            - if can? :update, Library::ItemRecord
-              th width='90px' Akcje
-        tbody
-          - @items.each do |item|
-            tr
-              td.text-center
-                = render 'library/items/cover', item: item
-              td
-                = I18n.t item.doc_type
-              td.text-center
-                = item.item_id
-              td
+    details.library-filters open=chips.any?
+      summary Filtry
+      .row
+        .medium-4.columns
+          = label_tag :country, 'Kraj'
+          = select_tag :country, options_for_select(@country_options.map { |name, count| [Library::CountryFlag.option_label(name, count), name] }, @query.country), include_blank: 'Wszystkie kraje'
+        .medium-4.columns
+          = label_tag :shelf, 'Półka'
+          = select_tag :shelf, options_for_select(@region_options.map { |region, count| ["#{region.label} (#{count})", region.id] }, @query.shelf), include_blank: 'Wszystkie półki'
+        .medium-4.columns
+          = label_tag :tag, 'Tag'
+          = select_tag :tag, options_for_select(@tag_options.map { |tag| [tag.name, tag.id] }, @query.tag), include_blank: 'Wszystkie tagi'
+      .row
+        .medium-4.columns
+          = label_tag :reading_room, 'Czytelnia'
+          = select_tag :reading_room, options_for_select([['Tak', '1'], ['Nie (do wypożyczenia)', '0']], current[:reading_room]), include_blank: 'Wszystkie'
+        .medium-4.columns
+          = label_tag :sort, 'Sortuj'
+          = select_tag :sort, options_for_select(sorts.map { |key, label| [label, key] }, @query.effective_sort)
+        .medium-4.columns
+          label
+            = check_box_tag :available, '1', @query.available
+            |  Tylko dostępne w klubie
+      = submit_tag 'Zastosuj', name: nil, class: 'button secondary'
+
+  .library-type-chips
+    = link_to 'Wszystkie', library_items_path(current.except(:type)), class: ['button', 'small', ('hollow' if @query.type)]
+    - type_names.each do |key, label|
+      = link_to label, library_items_path(current.merge(type: key)), class: ['button', 'small', ('hollow' unless @query.type == key)]
+
+  - if chips.any?
+    .library-active-filters
+      - chips.each do |label, key|
+        = link_to library_items_path(current.except(key)), class: 'label secondary', title: 'Usuń filtr' do
+          = "#{label} ×"
+      = link_to 'Wyczyść wszystko', library_items_path(current.slice(:q, :type)), class: 'library-clear'
+
+  p.library-count
+    = "Znaleziono: #{@items.total_count}"
+
+  - if @items.empty?
+    .callout
+      p Nic nie znaleziono.
+      = link_to 'Wyczyść wyszukiwanie', library_items_path
+  - else
+    .row.small-up-2.medium-up-3.large-up-4.library-card-grid
+      - @items.each do |item|
+        - image = item.cover_image
+        .column.column-block
+          .library-item-card
+            = link_to ksiazka_path(item.slug), class: 'library-item-card__cover', 'aria-label': item.title do
+              - if image
+                = image_tag image.small_url, alt: "Okładka: #{item.title}", loading: 'lazy'
+              - else
+                span.library-item-card__placeholder aria-hidden='true' brak okładki
+            .library-item-card__body
+              p.library-item-card__number
+                = "##{item.item_id}"
                 - if item.countries.any?
-                  = render 'library/items/flags', countries: item.countries
                   |  
-                = link_to item.title, ksiazka_path(item.slug)
-                - if item.original_title.present?
-                  br
-                  small = item.original_title
-              td
-                - if item.authors.any?
+                  = render 'library/items/flags', countries: item.countries
+              h5.library-item-card__title = link_to item.title, ksiazka_path(item.slug)
+              - if item.original_title.present?
+                p.library-item-card__original = item.original_title
+              - if item.authors.any?
+                p.library-item-card__authors
                   = render partial: 'library/authors/link', collection: item.authors, spacer_template: 'shared/comma'
-              td.text-center
-                .show-for-large-up.hide-for-small-only.hide-for-medium-only
-                  - if item.reading_room
-                    | Tak
-                  - else
-                    | Nie
-                .show-for-small-only
-                  - if item.reading_room
-                    | Czytelnia
-                  - else
-                    | Można wypożyczyć
-                .show-for-medium-only
-                  - if item.reading_room
-                    | Czytelnia
-                  - else
-                    | Można wypożyczyć
-              td.text-center
-                .show-for-large-up.hide-for-small-only.hide-for-medium-only
-                  - if item.on_place?
-                    | Tak
-                  - else
-                    | Nie
-                .show-for-small-only
-                  - if item.on_place?
-                    | Dostępna w Klubie
-                  - else
-                    | Brak w Klubie
-                .show-for-medium-only
-                  - if item.on_place?
-                    | Dostępna w Klubie
-                  - else
-                    | Brak w Klubie
-              td
+              p.library-item-card__badges
                 - if item.publishment_at
-                  = item.publishment_at.strftime("%Y")
-              td.text-right
-                - if can? :update, Library::ItemRecord
-                  = link_to edit_library_item_path(item.id), style: 'padding: 5px' do
-                    i.fi.fi-page-edit
-                - if can? :destroy, Library::ItemRecord
-                  = link_to library_item_path(item.id), style: 'padding: 5px', data: { confirm: "Czy aby napewno?" }, method: :delete do
-                    i.fi.fi-trash
+                  span.label.secondary = item.publishment_at.strftime('%Y')
+                - if item.on_place?
+                  span.label.success Dostępna
+                - else
+                  span.label.warning Wypożyczona
+                - if item.reading_room
+                  span.label Czytelnia
+              - if can?(:update, Library::ItemRecord) || can?(:destroy, Library::ItemRecord)
+                p.library-item-card__actions
+                  - if can? :update, Library::ItemRecord
+                    = link_to edit_library_item_path(item.id), style: 'padding: 5px', 'aria-label': 'Edytuj' do
+                      i.fi.fi-page-edit
+                  - if can? :destroy, Library::ItemRecord
+                    = link_to library_item_path(item.id), style: 'padding: 5px', data: { confirm: 'Czy aby napewno?' }, method: :delete, 'aria-label': 'Usuń' do
+                      i.fi.fi-trash
 
-      .text-center
-        = paginate @items
+    .text-center
+      = paginate @items

@@ -18,6 +18,38 @@ RSpec.describe 'Library member show page', type: :request do
                              file: double('file', path: "library/attachments/1/#{name}"))
   end
 
+  describe 'availability, tags and shelf' do
+    it 'shows availability' do
+      item = create(:library_item)
+      get ksiazka_path(item.slug)
+      expect(html.text).to include('Dostępna w klubie')
+
+      create(:library_item_reservation, item: item, back_at: nil)
+      get ksiazka_path(item.slug)
+      expect(Nokogiri::HTML(response.body).text).to include('Wypożyczona')
+    end
+
+    it 'links tags and the shelf to the filtered list' do
+      shelf = create(:library_region, name: 'Bałkany', shelf_number: 4)
+      item = create(:library_item, :guide, region_id: shelf.id)
+      tag = create(:library_tag, name: 'Trekking')
+      item.tags << tag
+
+      get ksiazka_path(item.slug)
+
+      expect(html.at_css('a.library-tag')['href']).to eq(library_items_path(tag: tag.id))
+      expect(html.at_css("a[href='#{library_items_path(shelf: shelf.id)}']").text).to include('Bałkany')
+    end
+
+    it 'has no tags row for a book without tags' do
+      item = create(:library_item)
+
+      get ksiazka_path(item.slug)
+
+      expect(html.text).not_to include('Tagi:')
+    end
+  end
+
   describe 'catalog fields' do
     it 'shows the original title, publisher, edition and guide types' do
       item = create(:library_item, :guide, original_title: 'High Tatras', publisher: 'Explo',

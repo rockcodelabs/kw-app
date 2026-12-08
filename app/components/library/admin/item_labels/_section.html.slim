@@ -10,7 +10,7 @@
 - country_jobs = countries.select { |country| Library::Label::Flags.supported?(country) }.map { |country| { png: admin_inventory_item_label_path(inventory, item.id, format: :png, country: country), title: "Kraj: #{Library::Label::Flags.code(country)}", mark: nil } }
 - suggested_countries = shelf ? shelf.countries : []
 - chip_countries = ((suggested_countries + local_assigns.fetch(:frequent_countries)) - countries).uniq.first([10, suggested_countries.size].max)
-- other_countries = Library::Catalog::COUNTRIES - countries - chip_countries
+- other_countries = Library::Catalog.countries - countries - chip_countries
 
 section.library-card.library-labels data-label-printer=true aria-labelledby="book-labels-heading"
   h2#book-labels-heading.library-card__title Etykiety
@@ -63,3 +63,14 @@ section.library-card.library-labels data-label-printer=true aria-labelledby="boo
               label.library-visually-hidden for="book-other-country" Wybierz z listy
               = select_tag 'country[]', options_for_select(other_countries), include_blank: 'Wybierz kraj', id: 'book-other-country'
             = submit_tag 'Dodaj', name: nil, class: 'library-button library-button--secondary', id: 'book-other-country-submit'
+
+      details.library-details.library-new-country
+        summary Nowy kraj
+        = form_with url: admin_inventory_item_countries_path(inventory, item.id), method: :post, local: true, class: 'library-country-new' do
+          .library-field
+            label for="new-country-name" Nazwa
+            = text_field_tag :name, nil, id: 'new-country-name', maxlength: 60, required: true, autocomplete: 'off'
+          .library-field
+            label for="new-country-code" Kod (2 litery, np. IS)
+            = text_field_tag :code, nil, id: 'new-country-code', maxlength: 2, required: true, autocomplete: 'off', autocapitalize: 'characters'
+          = submit_tag 'Dodaj nowy kraj', name: nil, class: 'library-button library-button--secondary'

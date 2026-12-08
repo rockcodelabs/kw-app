@@ -14,7 +14,7 @@ module Library
       def index
         @regions = Library::RegionRecord.ordered.includes(:region_countries).to_a
         @item_counts = Library::ItemRecord.where.not(region_id: nil).group(:region_id).count
-        @countries_without_region = Library::Catalog::COUNTRIES - @regions.flat_map(&:countries)
+        @countries_without_region = Library::Catalog.countries - @regions.flat_map(&:countries)
       end
 
       def new

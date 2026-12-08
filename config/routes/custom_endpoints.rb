@@ -90,6 +90,7 @@ scope module: 'library' do
         resource :label, only: %i[show update], controller: :item_labels
         resource :region, only: :update, controller: :item_regions
         resource :year, only: :update, controller: :item_years
+        resources :countries, only: :create, controller: :item_countries
         resources :scans, only: %i[create update destroy], controller: :inventory_scans do
           get :show, on: :collection, path: '', as: ''
           get :edit, on: :collection
@@ -102,6 +103,7 @@ scope module: 'library' do
       resources :checks, only: :create, controller: :inventory_checks do
         collection do
           post :create_item
+          post :from_cover
         end
       end
     end

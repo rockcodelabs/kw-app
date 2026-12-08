@@ -46,13 +46,22 @@
       .row
         .large-12.columns
           b Półka:
-          = " #{@item.shelf.shelf_number} · #{@item.shelf.name}"
+          = link_to " #{@item.shelf.shelf_number} · #{@item.shelf.name}", library_items_path(shelf: @item.shelf.id)
 
     .row
       .large-12.columns
-        b Tagi: 
-        - if @item.tags.any?
-          = render partial: 'library/admin/tags/link', collection: @item.tags, spacer_template: 'shared/comma'
+        b Dostępność:
+        - if @item.on_place?
+          span.label.success Dostępna w klubie
+        - else
+          span.label.warning Wypożyczona
+
+    - if @item.tags.any?
+      .row
+        .large-12.columns
+          b Tagi:
+          - @item.tags.each do |tag|
+            = link_to tag.name, library_items_path(tag: tag.id), class: 'label secondary library-tag'
 
     .row
       .large-12.columns

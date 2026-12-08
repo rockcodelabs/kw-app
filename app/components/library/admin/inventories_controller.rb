@@ -172,6 +172,10 @@ module Library
 
         respond_to do |format|
           format.html { render :report }
+          format.csv do
+            send_data Library::Inventory::ReportCsv.new(report).call, type: 'text/csv; charset=utf-8',
+                      filename: "inwentaryzacja-#{report[:inventory].id}.csv"
+          end
           format.json do
             render json: {
               inventory: inventory_json(report[:inventory]),

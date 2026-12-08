@@ -123,6 +123,7 @@ end
 
 # Reads the payouts of the six Przelewy24 accounts (legacy Dotpay API, read-only) and links payments to them.
 # Daily: payouts happen once a month, so a run catches a new payout the next morning.
+# FULL=1 bin/rake sync_p24_payouts re-evaluates the whole history (backfill, or after a rule change; about 3 minutes).
 task :sync_p24_payouts => :environment do
   Healthchecks::Monitored.call(
     :sync_p24_payouts,
@@ -131,7 +132,7 @@ task :sync_p24_payouts => :environment do
         unlinked_online_payments: Db::Payment.where(state: 'prepaid', cash: false, payout_batch_number: nil).count }
     end
   ) do
-    result = Payments::Operation::SyncPayouts.new.call
+    result = Payments::Operation::SyncPayouts.new(full: ENV['FULL'] == '1').call
     raise "sync_p24_payouts failed: #{result.failure.join(' ')}" if result.failure?
 
     summary = result.value!

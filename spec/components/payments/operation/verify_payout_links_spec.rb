@@ -30,6 +30,17 @@ RSpec.describe Payments::Operation::VerifyPayoutLinks do
     expect([linked, orphan, recent].map(&:id).size).to eq(3)
   end
 
+  it 'ignores payments from before the API history and accounts without a recent payout' do
+    payout('M-1', 'fees', Time.zone.parse('2026-11-30 23:59:59'))
+    payout('M-OLD', 'donations_other', Time.zone.parse('2023-04-30 23:59:59'))
+    create(:payment, :prepaid, updated_at: '2019-05-01')
+    due = create(:payment, :prepaid, updated_at: '2026-11-10')
+
+    expect(report).to have_attributes(due_cutoff: Time.zone.parse('2026-11-30 23:59:59'), unlinked_due: 1)
+    expect(report.unlinked_due_by_year).to eq(2026 => 1)
+    expect(due).to be_persisted
+  end
+
   it 'has no due payments when there is no reconciled payout yet' do
     payout('M-1', 'fees', Time.zone.parse('2026-11-30 23:59:59'), reconciled: false)
     create(:payment, :prepaid, updated_at: '2020-01-01')

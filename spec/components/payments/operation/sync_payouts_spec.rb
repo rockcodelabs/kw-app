@@ -239,6 +239,27 @@ RSpec.describe Payments::Operation::SyncPayouts do
     end
   end
 
+  describe 'payouts with status processing' do
+    # In April and May 2024 three accounts had payouts that stayed "processing" in the API although the money was
+    # transferred. They still close a window, otherwise their payments merge into the next payout.
+    let(:april) { create(:payment, :prepaid, amount: 100) }
+    let(:june) { create(:payment, :prepaid, amount: 200) }
+    let(:operations) do
+      { [account, 'payment'] => [payment_op(number: 'M-A', control: april.dotpay_id, amount: 100, at: '2024-04-10 10:00:00'),
+                                 payment_op(number: 'M-J', control: june.dotpay_id, amount: 200, at: '2024-06-10 10:00:00')],
+        [account, 'payout'] => [payout_op(number: 'M-APR', amount: net_of(100), at: '2024-04-30 23:59:59', status: 'processing'),
+                                payout_op(number: 'M-JUN', amount: net_of(200), at: '2024-06-30 23:59:59')],
+        [account, 'refund'] => [] }
+    end
+
+    it 'are synced and keep the payments of the next payout apart' do
+      run(operations)
+
+      expect([april.reload.payout_batch_number, june.reload.payout_batch_number]).to eq(%w[M-APR M-JUN])
+      expect(Db::P24Payout.where(reconciled: true).count).to eq(2)
+    end
+  end
+
   describe 'incremental runs' do
     # 450 old payments (5 pages), three payouts already stored, one new payout with 3 new payments.
     let(:old_ops) do
@@ -268,6 +289,14 @@ RSpec.describe Payments::Operation::SyncPayouts do
       payment_pages = client.requests.select { |_, type, _| type == 'payment' }.map(&:last)
       expect(payment_pages.size).to be < 5
       expect(new_payments.map { |p| p.reload.payout_batch_number }).to all(eq('M-P4'))
+    end
+
+    it 'with full: true re-evaluates every payout and reads the whole history' do
+      described_class.new(client: client, accounts: accounts, full: true).call
+
+      payment_pages = client.requests.select { |_, type, _| type == 'payment' }.map(&:last)
+      expect(payment_pages.uniq.size).to eq(5)
+      expect(Db::P24Payout.where(number: %w[M-P1 M-P2 M-P3 M-P4]).pluck(:synced_at)).to all(be_present)
     end
   end
 

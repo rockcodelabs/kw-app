@@ -15,7 +15,8 @@ module Payments
     # (before the API history) and irregular payouts of the 2023 migration. Commission is 1.39% with a minimum per
     # payment, so the tolerance is generous but still catches a window that is off.
     #
-    # Incremental: new payouts and the last RECHECK_LAST ones are (re)processed, and payments are read from the last
+    # Incremental: new payouts and the last RECHECK_LAST ones are (re)processed (all of them with full: true, for a
+    # backfill or after a rule change), and payments are read from the last
     # pages backwards (the list is oldest first, 100 per page).
     class SyncPayouts
       include Dry::Monads[:result, :do]
@@ -31,6 +32,7 @@ module Payments
       TIME_ZONE = ActiveSupport::TimeZone['Europe/Warsaw']
       PAGE_SIZE = Payments::Dotpay::OperationsClient::PAGE_SIZE
       RECHECK_LAST = 2
+      PAYOUT_STATUSES = %w[completed processing].freeze # "processing" stayed on some 2024 payouts that were paid out
       COMMISSION_FLOOR = 0.005 # of the gross sum
       COMMISSION_CEILING = 0.017
       MINIMUM_COMMISSION_PER_PAYMENT = 35 # grosze, upper bound of the minimum fee per payment
@@ -39,9 +41,10 @@ module Payments
         CATEGORY_SECRETS.transform_values { |name| secrets.public_send(name).to_s }.reject { |_, id| id.blank? }
       end
 
-      def initialize(client: Payments::Dotpay::OperationsClient.new, accounts: self.class.default_accounts)
+      def initialize(client: Payments::Dotpay::OperationsClient.new, accounts: self.class.default_accounts, full: false)
         @client = client
         @accounts = accounts
+        @full = full
       end
 
       def call
@@ -55,7 +58,7 @@ module Payments
 
       def sync_account(category, account_id, summary)
         payouts = yield fetch_all(account_id, 'payout')
-        payouts = payouts.select { |op| op['status'] == 'completed' }.sort_by { |op| at(op) }
+        payouts = payouts.select { |op| PAYOUT_STATUSES.include?(op['status']) }.sort_by { |op| at(op) }
         targets = targets_for(account_id, payouts)
         return Success(nil) if targets.empty?
 
@@ -68,6 +71,8 @@ module Payments
       end
 
       def targets_for(account_id, payouts)
+        return payouts if @full
+
         known = Db::P24Payout.where(account_id: account_id).pluck(:number)
         payouts.select.with_index { |op, i| known.exclude?(op['number']) || i >= payouts.size - RECHECK_LAST }
       end

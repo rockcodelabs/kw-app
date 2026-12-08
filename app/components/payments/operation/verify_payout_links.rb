@@ -4,14 +4,19 @@ module Payments
   module Operation
     # Read-only check (database only, no API call) that online-paid payments are connected to a payout.
     #
-    # A payment is "due" when it was paid before the cut-off of the oldest of the categories' newest reconciled
-    # payouts: from then on P24 has certainly paid it out somewhere, so it should be linked. The cut-off is
-    # conservative on purpose (it is the minimum over the categories, because payments do not store their account).
-    # The payment time is approximated by updated_at (set when the payment was charged).
+    # A payment is "due" when it was paid after the API history starts (2022-08-03, the first payment the API
+    # returns) and before the cut-off of the oldest of the active categories' newest reconciled payouts: from then on
+    # P24 has certainly paid it out somewhere, so it should be linked. The cut-off is conservative on purpose (the
+    # minimum over the categories, because payments do not store their account); a category without a payout in the
+    # last 13 months (donations_other) is dormant and does not hold it back. The payment time is approximated by
+    # updated_at (set when the payment was charged).
     #
     # Also reports integrity problems: payments pointing at a payout number that is not in p24_payouts.
     class VerifyPayoutLinks
       include Dry::Monads[:result]
+
+      HISTORY_START = Time.utc(2022, 8, 3)
+      DORMANT_AFTER = 13.months
 
       Report = Struct.new(:online_paid, :linked, :due_cutoff, :unlinked_due, :unlinked_due_by_year, :not_yet_due,
                           :dangling_links, :payouts, :unreconciled_payouts, keyword_init: true) do
@@ -25,7 +30,7 @@ module Payments
         linked = online.in_payout_batch
         cutoff = due_cutoff
         unlinked = online.where(payout_batch_number: nil)
-        due = cutoff ? unlinked.where('payments.updated_at <= ?', cutoff) : unlinked.none
+        due = cutoff ? unlinked.where(payments: { updated_at: HISTORY_START..cutoff }) : unlinked.none
 
         Success(Report.new(
           online_paid: online.count, linked: linked.count, due_cutoff: cutoff, unlinked_due: due.count,
@@ -39,7 +44,11 @@ module Payments
       private
 
       def due_cutoff
-        Db::P24Payout.where(reconciled: true).group(:category).maximum(:payout_at).values.min
+        newest = Db::P24Payout.group(:category).maximum(:payout_at)
+        return nil if newest.empty?
+
+        active = newest.select { |_, at| at >= newest.values.max - DORMANT_AFTER }.keys
+        Db::P24Payout.where(reconciled: true, category: active).group(:category).maximum(:payout_at).values.min
       end
     end
   end

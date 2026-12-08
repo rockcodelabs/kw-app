@@ -102,4 +102,20 @@ namespace :library do
     plan[:country_updates].each { |row| puts "country #{row[:country]}: added to #{row[:items]} books" }
     puts(apply ? 'APPLIED.' : 'DRY RUN: nothing was written. Re-run with APPLY=1 to write.')
   end
+
+  desc 'Fill blank catalog fields (type, countries, shelf, guide types, year) from titles and tags. Dry run unless APPLY=1'
+  task backfill_catalog: :environment do
+    apply = ENV['APPLY'] == '1'
+    result = Library::Operation::BackfillCatalog.new.call(apply: apply)
+
+    abort "backfill_catalog FAILED, nothing was changed: #{result.failure.inspect}" if result.failure?
+
+    stats = result.success
+    puts "Library items: #{stats[:items]}, with changes: #{stats[:changed]}"
+    stats[:by_field].each do |field, count|
+      puts "#{field}: #{count}"
+      stats[:samples][field].each { |line| puts "    #{line}" }
+    end
+    puts(apply ? 'APPLIED (only blanks were filled, updated_at untouched).' : 'DRY RUN: nothing was written. Re-run with APPLY=1 to write.')
+  end
 end

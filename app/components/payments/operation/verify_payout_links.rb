@@ -19,7 +19,7 @@ module Payments
       DORMANT_AFTER = 13.months
 
       Report = Struct.new(:online_paid, :linked, :due_cutoff, :unlinked_due, :unlinked_due_by_year, :not_yet_due,
-                          :dangling_links, :payouts, :unreconciled_payouts, keyword_init: true) do
+                          :before_history, :dangling_links, :payouts, :unreconciled_payouts, keyword_init: true) do
         def ok?
           dangling_links.zero?
         end
@@ -35,7 +35,8 @@ module Payments
         Success(Report.new(
           online_paid: online.count, linked: linked.count, due_cutoff: cutoff, unlinked_due: due.count,
           unlinked_due_by_year: due.group("date_part('year', payments.updated_at)::int").count.sort.to_h,
-          not_yet_due: unlinked.count - due.count,
+          not_yet_due: cutoff ? unlinked.where('payments.updated_at > ?', cutoff).count : unlinked.where('payments.updated_at >= ?', HISTORY_START).count,
+          before_history: unlinked.where('payments.updated_at < ?', HISTORY_START).count,
           dangling_links: Db::Payment.in_payout_batch.where.not(payout_batch_number: Db::P24Payout.select(:number)).count,
           payouts: Db::P24Payout.count, unreconciled_payouts: Db::P24Payout.where(reconciled: false).count
         ))

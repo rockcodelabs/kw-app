@@ -300,6 +300,26 @@ RSpec.describe Payments::Operation::SyncPayouts do
     end
   end
 
+  describe 'since:' do
+    let(:old) { create(:payment, :prepaid, amount: 100) }
+    let(:recent) { create(:payment, :prepaid, amount: 200) }
+    let(:operations) do
+      { [account, 'payment'] => [payment_op(number: 'M-O', control: old.dotpay_id, amount: 100, at: '2026-10-10 10:00:00'),
+                                 payment_op(number: 'M-R', control: recent.dotpay_id, amount: 200, at: '2026-11-10 10:00:00')],
+        [account, 'payout'] => [payout_op(number: 'M-OCT', amount: net_of(100), at: '2026-10-31 23:59:59'),
+                                payout_op(number: 'M-NOV', amount: net_of(200), at: '2026-11-30 23:59:59')],
+        [account, 'refund'] => [] }
+    end
+
+    it 'only syncs payouts cut off from that time on, with the right window' do
+      described_class.new(client: FakeOperationsClient.new(operations), accounts: accounts, since: warsaw.parse('2026-11-01')).call
+
+      expect(Db::P24Payout.pluck(:number)).to eq(['M-NOV'])
+      expect(recent.reload.payout_batch_number).to eq('M-NOV')
+      expect(old.reload.payout_batch_number).to be_nil
+    end
+  end
+
   describe 'when the API fails' do
     it 'returns a Failure and keeps what was saved before' do
       Db::P24Payout.create!(number: 'M-KEEP', account_id: account, amount: 1, payout_at: Time.current, reconciled: true)

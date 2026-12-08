@@ -36,7 +36,7 @@ RSpec.describe Payments::Operation::VerifyPayoutLinks do
     create(:payment, :prepaid, updated_at: '2019-05-01')
     due = create(:payment, :prepaid, updated_at: '2026-11-10')
 
-    expect(report).to have_attributes(due_cutoff: Time.zone.parse('2026-11-30 23:59:59'), unlinked_due: 1)
+    expect(report).to have_attributes(due_cutoff: Time.zone.parse('2026-11-30 23:59:59'), unlinked_due: 1, before_history: 1, not_yet_due: 0)
     expect(report.unlinked_due_by_year).to eq(2026 => 1)
     expect(due).to be_persisted
   end

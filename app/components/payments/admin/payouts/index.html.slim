@@ -17,7 +17,8 @@
             strong = @verification.unlinked_due
             - if @verification.unlinked_due_by_year.any?
               = " (#{@verification.unlinked_due_by_year.map { |year, count| "#{year}: #{count}" }.join(', ')})"
-          li = "Niepowiązane, jeszcze niewypłacone: #{@verification.not_yet_due}"
+          li = "Niepowiązane, jeszcze niewypłacone (po ostatniej wypłacie): #{@verification.not_yet_due}"
+        li = "Płatności sprzed historii API (przed 2022-08-03), których nie da się powiązać: #{@verification.before_history}"
         li = "Wypłaty niezgodne z sumą płatności: #{@verification.unreconciled_payouts} z #{@verification.payouts}. Płatności takich wypłat nie są łączone."
 
     p

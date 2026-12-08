@@ -16,7 +16,8 @@ module Payments
     # payment, so the tolerance is generous but still catches a window that is off.
     #
     # Incremental: new payouts and the last RECHECK_LAST ones are (re)processed (all of them with full: true, for a
-    # backfill or after a rule change), and payments are read from the last
+    # backfill or after a rule change; `since:` limits any of this to payouts cut off at or after that time), and
+    # payments are read from the last
     # pages backwards (the list is oldest first, 100 per page).
     class SyncPayouts
       include Dry::Monads[:result, :do]
@@ -41,10 +42,11 @@ module Payments
         CATEGORY_SECRETS.transform_values { |name| secrets.public_send(name).to_s }.reject { |_, id| id.blank? }
       end
 
-      def initialize(client: Payments::Dotpay::OperationsClient.new, accounts: self.class.default_accounts, full: false)
+      def initialize(client: Payments::Dotpay::OperationsClient.new, accounts: self.class.default_accounts, full: false, since: nil)
         @client = client
         @accounts = accounts
         @full = full
+        @since = since
       end
 
       def call
@@ -71,8 +73,11 @@ module Payments
       end
 
       def targets_for(account_id, payouts)
-        return payouts if @full
+        targets = @full ? payouts : unseen_or_recent(account_id, payouts)
+        @since ? targets.select { |op| at(op) >= @since } : targets
+      end
 
+      def unseen_or_recent(account_id, payouts)
         known = Db::P24Payout.where(account_id: account_id).pluck(:number)
         payouts.select.with_index { |op, i| known.exclude?(op['number']) || i >= payouts.size - RECHECK_LAST }
       end

@@ -746,9 +746,11 @@ Rails.application.routes.draw do
       resources :pages, path: 'strony', only: %i[create destroy], controller: 'document_pages' do
         resource :file, path: 'plik', only: :show, controller: 'document_files'
         resource :position, path: 'pozycja', only: :update, controller: 'document_page_positions'
+        resource :reading, path: 'odczyt', only: :create, controller: 'document_page_readings'
       end
       resource :history, path: 'historia', only: :show, controller: 'document_histories'
       resource :suggestion, path: 'podpowiedz', only: :show, controller: 'document_suggestions'
+      resource :ai_suggestion, path: 'podpowiedz-ai', only: :create, controller: 'document_ai_suggestions'
       resource :counterparty, path: 'kontrahent', only: %i[update destroy], controller: 'document_counterparties'
       resources :contract_links, path: 'rozliczenia', only: %i[update destroy], controller: 'document_contract_links'
     end

@@ -108,6 +108,26 @@ RSpec.describe Archive::Workers::ExtractPageTextWorker do
       end
     end
 
+    %i[failed timeout not_installed].each do |reason|
+      it "logs why the page was not read (#{reason}), so a failed page can be understood" do
+        allow(extractor).to receive(:call).and_return(Dry::Monads::Failure(reason))
+        allow(Rails.logger).to receive(:warn)
+
+        run
+
+        expect(Rails.logger).to have_received(:warn).with("[ExtractPageText] page #{page.id}: not read (#{reason})")
+      end
+    end
+
+    it 'logs the reason when the stored file cannot be read' do
+      allow_any_instance_of(Archive::FileStore).to receive(:read).and_return(Dry::Monads::Failure(:storage_error))
+      allow(Rails.logger).to receive(:warn)
+
+      run
+
+      expect(Rails.logger).to have_received(:warn).with("[ExtractPageText] page #{page.id}: not read (storage_error)")
+    end
+
     it 'marks the page failed when its file is gone' do
       FileUtils.rm(page.file.path)
       allow(extractor).to receive(:call)

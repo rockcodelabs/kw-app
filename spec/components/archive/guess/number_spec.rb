@@ -34,6 +34,15 @@ RSpec.describe Archive::Guess::Number do
       expect(guess('Dz. U. Nr 64 poz. 593 oraz nr 1907')).to be_nil
     end
 
+    it 'takes a resolution number written with slashes, which has the shape of a date (number/month/year)' do
+      expect(guess('Numer: 03/03/2025')).to eq('03/03/2025')
+      expect(guess('Uchwała nr 3/2/2025')).to eq('3/2/2025')
+    end
+
+    it 'does not take a date with dots after "nr"' do
+      expect(guess('nr 03.03.2025')).to be_nil
+    end
+
     it 'does not take a date or a NIP' do
       expect(guess('nr 12.03.2026')).to be_nil
       expect(guess('nr 525-224-84-81')).to be_nil

@@ -16,6 +16,8 @@ module Archive
       WRITTEN = /(?<!\d)(?<day>\d{1,2})\s+(?<month>[[:alpha:]]+)\s+(?<year>\d{4})(?!\d)/
       PLACE_BEFORE = /[[:alpha:]]+,\s*(?:dnia\s+)?\z/
       REFERENCE_BEFORE = /(?:\b(?:z|do|od)\s+dn(?:ia|\.)|\bw\s+dniu|\bterminie\b[^.]*|\bnie\s+później)\s*\z/i
+      # "Numer: 03/03/2025" on a resolution is a number that looks like a date, never the date of the document.
+      NUMBER_BEFORE = /(?<![[:alpha:]])(?:numer|nr)[\s.:]*\z/i
       BEFORE_LENGTH = 40
       TOP_SCORE = 100
       LINE_PENALTY = 3
@@ -44,6 +46,8 @@ module Archive
         return unless date
 
         before = line[0...match.begin(0)].to_s.last(BEFORE_LENGTH)
+        return if before.match?(NUMBER_BEFORE)
+
         place = before.match?(PLACE_BEFORE)
         score = TOP_SCORE - (index * LINE_PENALTY) + (place ? PLACE_BONUS : 0)
         score -= REFERENCE_PENALTY if before.match?(REFERENCE_BEFORE)

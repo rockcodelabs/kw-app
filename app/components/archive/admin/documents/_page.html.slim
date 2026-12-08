@@ -13,6 +13,8 @@ article.archive-page id="page-#{page.id}"
     p.archive-page__title Strona #{number}
     - if page.ocr_label
       p.archive-page__ocr class="archive-page__ocr--#{page.ocr_status}" = page.ocr_label
+      - if editable && page.ocr_failed?
+        = button_to 'Odczytaj ponownie', archive_document_page_reading_path(document, page), method: :post, class: 'archive-button archive-button--small', form_class: 'archive-inline-form', 'aria-label': "Odczytaj ponownie stronę #{number}"
     - if pdf
       p= link_to 'Pobierz PDF', file_path, class: 'archive-link'
 

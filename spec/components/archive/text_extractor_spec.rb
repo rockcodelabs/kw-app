@@ -92,6 +92,94 @@ RSpec.describe Archive::TextExtractor do
       expect(extractor.call(data: 'x')).to eq(Dry::Monads::Failure(:not_installed))
     end
 
+    it 'removes the noise before the threshold (a noisy photo made Tesseract run for minutes)' do
+      commands = []
+      allow(runner).to receive(:call) do |*command, **|
+        commands << command
+        command.first == 'tesseract' ? ocr_result('x') : ok
+      end
+
+      extractor.call(data: 'x')
+
+      cleaning = commands.first
+      expect(cleaning).to include('-median', '-lat')
+      expect(cleaning.index('-median')).to be < cleaning.index('-lat')
+    end
+
+    describe 'when reading takes too long (a heavy photo)' do
+      def stub_runner(timeouts:, commands:)
+        tesseract_calls = 0
+        allow(runner).to receive(:call) do |*command, **options|
+          commands << [command, options]
+          next ok unless command.first == 'tesseract'
+
+          tesseract_calls += 1
+          raise Archive::CommandRunner::TimeoutError if timeouts.include?(tesseract_calls)
+
+          ocr_result('Umowa z drugiej próby')
+        end
+      end
+
+      it 'tries again once with a light cleaning (smaller, no threshold) and returns that text' do
+        commands = []
+        stub_runner(timeouts: [1], commands: commands)
+
+        result = extractor.call(data: 'x')
+
+        expect(result).to eq(Dry::Monads::Success('Umowa z drugiej próby'))
+        converts = commands.map(&:first).select { |command| command.first == 'convert' }
+        expect(converts.size).to eq(2)
+        expect(converts.first).to include('-lat')
+        expect(converts.last).to include('-resize', '1200x')
+        expect(converts.last).not_to include('-lat')
+      end
+
+      it 'also tries again when the cleaning itself takes too long' do
+        convert_calls = 0
+        allow(runner).to receive(:call) do |*command, **|
+          next ocr_result('ok') if command.first == 'tesseract'
+
+          convert_calls += 1
+          raise Archive::CommandRunner::TimeoutError if convert_calls == 1
+
+          ok
+        end
+
+        expect(extractor.call(data: 'x')).to eq(Dry::Monads::Success('ok'))
+        expect(convert_calls).to eq(2)
+      end
+
+      it 'gives up with :timeout when the second try takes too long as well, after only two tries' do
+        commands = []
+        stub_runner(timeouts: [1, 2], commands: commands)
+
+        expect(extractor.call(data: 'x')).to eq(Dry::Monads::Failure(:timeout))
+        expect(commands.count { |command, _| command.first == 'tesseract' }).to eq(2)
+      end
+
+      it 'does not try again when Tesseract fails for another reason' do
+        commands = []
+        allow(runner).to receive(:call) do |*command, **|
+          commands << command
+          command.first == 'tesseract' ? failed : ok
+        end
+
+        expect(extractor.call(data: 'x')).to eq(Dry::Monads::Failure(:failed))
+        expect(commands.size).to eq(2)
+      end
+
+      it 'uses the same limits on both tries, so one page holds the reading lock for a bounded time' do
+        commands = []
+        stub_runner(timeouts: [1], commands: commands)
+
+        extractor.call(data: 'x')
+
+        timeouts = commands.map { |_, options| options[:timeout] }
+        expect(timeouts).to eq([described_class::CONVERT_TIMEOUT, described_class::OCR_TIMEOUT] * 2)
+        expect(2 * (described_class::CONVERT_TIMEOUT + described_class::OCR_TIMEOUT)).to be <= 180
+      end
+    end
+
     it 'refuses to run without any data' do
       expect(extractor.call(data: '')).to eq(Dry::Monads::Failure(:failed))
       expect(extractor.call(data: nil)).to eq(Dry::Monads::Failure(:failed))

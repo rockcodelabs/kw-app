@@ -38,13 +38,19 @@ module Archive
         mark(page, :failed)
       end
 
-      # The text (an empty string for a blank page), or nil when the page could not be read.
+      # The text (an empty string for a blank page), or nil when the page could not be read (the reason is logged,
+      # never the text).
       def extract_text(page)
         file = Archive::FileStore.new.read(page)
-        return if file.failure?
+        return not_read(page, file.failure) if file.failure?
 
         result = Archive::TextExtractor.new.call(data: file.value![:data])
-        result.value! if result.success?
+        result.success? ? result.value! : not_read(page, result.failure)
+      end
+
+      def not_read(page, reason)
+        Rails.logger.warn("[ExtractPageText] page #{page.id}: not read (#{reason})")
+        nil
       end
 
       # Another page is being read: try again in a few seconds, and give up after a long time.

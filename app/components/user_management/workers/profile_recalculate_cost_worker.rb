@@ -5,6 +5,7 @@ module UserManagement
 
       def perform(profile_id)
         profile = Db::Profile.find(profile_id)
+        profile.update_column(:fee_year, profile.effective_fee_year) if profile.fee_year.present?
         profile.update_column(
           :cost, ::UserManagement::ApplicationCost.for(profile: profile).sum
         )

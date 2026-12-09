@@ -29,8 +29,25 @@ module Db
         :fees
       end
 
+      # Kwota faktycznie zapłacona: po imporcie wypłat z Przelewy24 (p24_amount, w groszach) to ona, w pozostałych
+      # przypadkach kwota należna z rekordu składki.
+      def paid_amount
+        return cost unless payment&.paid? && payment.p24_amount.present?
+
+        amount = payment.p24_amount / 100.0
+        amount == amount.to_i ? amount.to_i : amount
+      end
+
+      # Opłata reaktywacyjna (pełna składka 200 z PayFee) dotyczy tylko osoby, która ma już wcześniejsze składki.
+      # Nowy członek płacyć może 200 zł (np. wpisowe + pełna składka) i nie jest to reaktywacja.
+      def reactivation?
+        return false unless cost - (plastic ? 15 : 0) == 200
+
+        self.class.where(kw_id: kw_id).where('year < ?', year.to_s).exists?
+      end
+
       def description
-        if cost == 200
+        if reactivation?
           "Składka członkowska za rok #{year} oraz opłata reaktywacyjna od #{user.first_name} #{user.last_name} nr legitymacji klubowej: #{kw_id}"
         else
           "Składka członkowska za rok #{year} od #{user.first_name} #{user.last_name} nr legitymacji klubowej: #{kw_id}"

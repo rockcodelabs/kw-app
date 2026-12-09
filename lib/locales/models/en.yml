@@ -87,4 +87,6 @@ en:
       membership/fee_form:
         year: Rok
         plastic: Legitymacja plastikowa
+      user_management_profile_form:
+        fee_year: Membership fee for year
 

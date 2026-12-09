@@ -205,7 +205,7 @@
                 span.label.secondary Zwolniony
               - else
                 - @fees_repository.for_profile(kw_id: @profile.kw_id).each do |fee|
-                  span.label.success data-tooltip="" tabindex="1" title=("#{fee.payment.cash ? 'Gotówka/Przelew na konto' : 'Dotpay' }: #{fee.cost} zł") = fee.year
+                  span.label.success data-tooltip="" tabindex="1" title=("#{fee.payment.cash ? 'Gotówka/Przelew na konto' : 'Dotpay' }: #{fee.paid_amount} zł") = fee.year
               br
 
         - if !@profile.accepted
@@ -213,10 +213,10 @@
           - if @profile.payment.present?
             - if @profile.payment.prepaid?
               span.label.success= @profile.cost
-              span.label.success= @profile.created_at.year
+              span.label.success= @profile.effective_fee_year
             - else
               span.label.secondary= @profile.cost
-              span.label.secondary= Membership::Activement.new.payment_year
+              span.label.secondary= @profile.effective_fee_year
               br
               - if @profile.payment.payment_url
                 = link_to 'Link do płatności', @profile.payment.payment_url
@@ -255,6 +255,9 @@
             span.input-group-label
               | Data wstąpienia
             = f.date_field :application_date, class: 'input-group-field', style: 'width: 50px; font-size: 10px;', value: Date.today
+            span.input-group-label
+              | Składka za rok
+            = f.select :fee_year, ::Membership::FeeYear.options, { selected: @profile.effective_fee_year }, class: 'input-group-field'
             .input-group-button
               - if @profile.payment&.paid?
                 = f.submit 'Nadaj i utwórz konto', class: 'button'

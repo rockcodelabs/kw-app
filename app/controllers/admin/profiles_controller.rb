@@ -124,20 +124,22 @@ module Admin
       user.password = SecureRandom.hex(4)
       if user.valid?
         user.save
+        fee_year = accept_params[:fee_year].presence&.to_i || profile.effective_fee_year
         profile.update(
           kw_id: accept_params.fetch(:kw_id),
           application_date: accept_params.fetch(:application_date),
           acceptor_id: current_user.id,
           accepted: true,
-          accepted_at: Time.zone.now
+          accepted_at: Time.zone.now,
+          fee_year: fee_year
         )
         user.send_initial_password_instructions
         if profile.payment.present? && profile.payment.paid?
           fee = Db::Membership::Fee.create!(
-            year: Membership::Activement.new.payment_year,
+            year: fee_year,
             kw_id: profile.kw_id,
             payment: profile.payment,
-            cost: UserManagement::ApplicationCost.for(profile: profile).sum,
+            cost: profile.cost || UserManagement::ApplicationCost.for(profile: profile).sum,
             plastic: profile.plastic
           )
         end
@@ -160,7 +162,7 @@ module Admin
     private
 
     def accept_params
-      params.require(:profile).permit(:kw_id, :application_date)
+      params.require(:profile).permit(:kw_id, :application_date, :fee_year)
     end
 
     def profile_params

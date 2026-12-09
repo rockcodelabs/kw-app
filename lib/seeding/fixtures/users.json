@@ -1,0 +1,26 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "first_name": "Darek",
+      "last_name": "Finster",
+      "kw_id": 1234,
+      "email": "darek.finster@gmail.com",
+      "password": "test",
+      "phone": "777777777",
+      "admin": true,
+      "warnings": 0
+    },
+    {
+      "id": "2",
+      "first_name": "Tomek",
+      "last_name": "Owerko",
+      "kw_id": 2345,
+      "email": "tomek.owerko@gmail.com",
+      "password": "test",
+      "phone": "777777777",
+      "admin": false,
+      "warnings": 0
+    }
+  ]
+}

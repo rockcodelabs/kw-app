@@ -4,26 +4,6 @@ describe Membership::Activement do
   after { Timecop.return }
   let!(:user) { create(:user) }
 
-  describe '#payment_year' do
-    context '01-01 - 15-11' do
-      before { Timecop.freeze('2016-06-19'.to_date) }
-
-      it do
-        result = Membership::Activement.new
-        expect(result.payment_year).to eq(2016)
-      end
-    end
-
-    context '15-11 - 31-12' do
-      before { Timecop.freeze('2016-11-19'.to_date) }
-
-      it do
-        result = Membership::Activement.new
-        expect(result.payment_year).to eq(2017)
-      end
-    end
-  end
-
   describe '#active?' do
     context 'no user' do
       it do
@@ -46,7 +26,7 @@ describe Membership::Activement do
         create(:membership_fee, :prepaid, kw_id: user.kw_id, year: 2015)
       end
 
-      context 'this year 01.01 - 15.11' do
+      context 'this year 01.01 - 31.03' do
         before do
           Timecop.freeze('2016-01-14'.to_date)
         end
@@ -57,7 +37,7 @@ describe Membership::Activement do
         end
       end
 
-      context 'this year 04.01 - 31.12' do
+      context 'this year 01.04 - 31.12' do
         before do
           Timecop.freeze('2016-04-01'.to_date)
         end
@@ -74,25 +54,21 @@ describe Membership::Activement do
         create(:membership_fee, :prepaid, kw_id: user.kw_id, year: 2017)
       end
 
-      context 'this year 01.01 - 14.11' do
-        before do
-          Timecop.freeze('2016-06-19'.to_date)
-        end
+      context 'any day of the previous year' do
+        ['2016-06-19', '2016-11-16', '2016-12-19', '2016-12-31'].each do |date|
+          it "is not active on #{date}" do
+            Timecop.freeze(date.to_date)
 
-        it do
-          result = Membership::Activement.new(user: user)
-          expect(result.active?).to eq(false)
+            expect(Membership::Activement.new(user: user).active?).to eq(false)
+          end
         end
       end
 
-      context 'this year 11.15 - 31.12' do
-        before do
-          Timecop.freeze('2016-12-19'.to_date)
-        end
+      context 'from 01.01 of that year' do
+        it 'is active' do
+          Timecop.freeze('2017-01-01'.to_date)
 
-        it do
-          result = Membership::Activement.new(user: user)
-          expect(result.active?).to eq(true)
+          expect(Membership::Activement.new(user: user).active?).to eq(true)
         end
       end
     end
@@ -129,7 +105,7 @@ describe Membership::Activement do
         )
       end
 
-      context '14.11.prev and later' do
+      context '14.11.prev' do
         before do
           Timecop.freeze('2015-11-14'.to_date)
         end
@@ -140,14 +116,14 @@ describe Membership::Activement do
         end
       end
 
-      context '15.11.prev - 31.12' do
+      context '15.11.prev - 31.12.prev' do
         before do
           Timecop.freeze('2015-11-16'.to_date)
         end
 
         it do
           result = Membership::Activement.new(user: user)
-          expect(result.active?).to eq(true)
+          expect(result.active?).to eq(false)
         end
       end
 
@@ -162,7 +138,7 @@ describe Membership::Activement do
         end
       end
 
-      context '15.01 - 15.11' do
+      context '15.01 - 14.11' do
         before do
           Timecop.freeze('2016-02-19'.to_date)
         end

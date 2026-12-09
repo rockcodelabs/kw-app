@@ -14,7 +14,7 @@ wb.styles do |style|
       Db::Membership::Fee.where(year: year).find_each do |fee|
         user = fee.user
         profile = Db::Profile.find_by(kw_id: fee.kw_id)
-        values = [fee.kw_id, fee.year, user.try(:first_name) || profile.try(:first_name), user.try(:last_name) || profile.try(:last_name), user.try(:email) || profile.try(:email), fee.cost, fee.payment.prepaid?, fee.payment.cash?, fee.payment.dotpay_id, fee.created_at, fee.plastic]
+        values = [fee.kw_id, fee.year, user.try(:first_name) || profile.try(:first_name), user.try(:last_name) || profile.try(:last_name), user.try(:email) || profile.try(:email), fee.paid_amount, fee.payment.prepaid?, fee.payment.cash?, fee.payment.dotpay_id, fee.created_at, fee.plastic]
         sheet.add_row(values)
       end
     end

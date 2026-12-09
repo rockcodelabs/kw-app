@@ -16,12 +16,27 @@ module UserManagement
 
       private
 
+      # Uchwała Zarządu 2/11/2021 pkt 4: osoby zapisujące się między 1 września a 31 grudnia płacą obniżoną składkę
+      # (75 zł, 50 zł dla młodzieży i emerytów). Obniżka dotyczy tylko roku bieżącego, za rok następny jest pełna składka.
       def year_fee(profile)
+        reduced = reduced_fee_period?(profile)
+
         if profile && (profile.youth? || profile.retired?)
-          Date.current.between?(Date.new(Date.current.year, 9, 1), Date.new(Date.current.year, 11, 15)) ? 50 : 100
+          reduced ? 50 : 100
         else
-          Date.current.between?(Date.new(Date.current.year, 9, 1), Date.new(Date.current.year, 11, 15)) ? 75 : 150
+          reduced ? 75 : 150
         end
+      end
+
+      def reduced_fee_period?(profile)
+        today = Date.current
+        return false unless chosen_year(profile) == today.year
+
+        today.between?(Date.new(today.year, 9, 1), Date.new(today.year, 12, 31))
+      end
+
+      def chosen_year(profile)
+        ::Membership::FeeYear.resolve(profile.try(:fee_year))
       end
     end
   end

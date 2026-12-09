@@ -23,10 +23,13 @@ module UserManagement
     attribute :positions, ArrayOf(:string), default: []
     attribute :terms_of_service, :boolean, default: false
     attribute :plastic, :boolean, default: false
+    attribute :fee_year, :integer
 
     validates :first_name, :last_name, :gender, :email, :birth_date, :birth_place, :photo,
               :city, :postal_code, :acomplished_courses, :phone, presence: true
     validates :terms_of_service, acceptance: true
+    # No choice (nil or the integer default 0) means the current year.
+    validates :fee_year, inclusion: { in: ->(_form) { ::Membership::FeeYear.options } }, unless: -> { fee_year.to_i.zero? }
     validate :email_uniq
     validate :course_cert_needed?
 

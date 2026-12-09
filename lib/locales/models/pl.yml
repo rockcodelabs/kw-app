@@ -28,6 +28,7 @@ pl:
         year: Rok
         plastic: Legitymacja plastikowa
       user_management_profile_form:
+        fee_year: Składka członkowska za rok
         gender: Płeć
         kw_id: Numer klubowy
         email: E-mail

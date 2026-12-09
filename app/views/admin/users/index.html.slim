@@ -70,7 +70,7 @@
                 - if user.membership_fees.any?
                   - user.membership_fees.includes(:payment).last(2).each do |fee|
                     - paid = fee.payment.present? && fee.payment.paid?
-                    span class=(paid ? 'label success' : 'label warning')
+                    span class=(paid ? 'label success' : 'label warning') title="#{fee.paid_amount} zł"
                       = fee.year
               td.text-center
                 = link_to admin_user_path(user.id), style: 'padding: 5px', method: :delete, data: { confirm: 'Jestes pewien?' } do

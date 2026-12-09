@@ -100,6 +100,12 @@
           br
 
   .row
+    .large-6.columns
+      .callout.primary
+        = f.label :fee_year
+        = f.select :fee_year, ::Membership::FeeYear.options, selected: ::Membership::FeeYear.resolve(form.fee_year)
+
+  .row
     .large-12.columns
       blockquote.text-justify
         small= sanitize Management::SettingsRecord.find_by(path: '/zgloszenie')&.content

@@ -23,7 +23,8 @@ module UserManagement
           sections: form.sections,
           position: ['candidate'],
           cost: UserManagement::ApplicationCost.for(profile: form).sum,
-          plastic: form.plastic
+          plastic: form.plastic,
+          fee_year: ::Membership::FeeYear.resolve(form.fee_year)
         )
         profile.update(photo: photo) if photo
         profile.update(course_cert: course_cert) if course_cert

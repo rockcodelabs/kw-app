@@ -113,8 +113,16 @@ module Db
       :fees
     end
 
+    # Pending candidates: the chosen year, never a past one. Accepted profiles keep the year they were accepted with
+    # (older ones without it fall back to the year they were created).
+    def effective_fee_year
+      return fee_year || created_at&.year || Date.current.year if accepted?
+
+      ::Membership::FeeYear.resolve(fee_year)
+    end
+
     def description
-      "Wpisowe oraz składka członkowska za rok #{::Membership::Activement.new.payment_year} od #{first_name} #{last_name}."
+      "Wpisowe oraz składka członkowska za rok #{effective_fee_year} od #{first_name} #{last_name}."
     end
 
     private
